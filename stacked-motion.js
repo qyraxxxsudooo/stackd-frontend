@@ -596,7 +596,7 @@
     const finish = () => { el.remove(); document.documentElement.classList.add('stacked-reveal'); setTimeout(() => document.documentElement.classList.remove('stacked-reveal'), 1600); document.dispatchEvent(new CustomEvent('stacked:splash-end')); };
     if (reducedMQ.matches || document.documentElement.dataset.motion === 'off') { finish(); return; }
     // The CSS timeline takes about 2 s. Open the curtain once it has played and the page has loaded; a tap or key skips it.
-    const MIN = 2150, MAX = 3500, started = performance.now();
+    const MIN = 2700, MAX = 3600, started = performance.now();
     let left = false;
     const leave = () => {
       if (left) return; left = true;
