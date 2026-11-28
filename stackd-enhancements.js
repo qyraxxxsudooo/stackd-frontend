@@ -1,3 +1,9 @@
+/* Category names typed in the database in another case (BURGERS) map to the canonical one so they translate and group. */
+const canonicalCategory = (value) => {
+  const text = String(value || '').trim();
+  const known = ['Burgers', 'Combos', 'Sides', 'Drinks', 'Desserts'].find(name => name.toLowerCase() === text.toLowerCase());
+  return known || text;
+};
 /* STAKED enhancements. Loaded after the existing app.js. */
 (() => {
   'use strict';
@@ -467,7 +473,7 @@
       console.error('Products load failed:', productResult.error);
       S.products = [];
       S.catalogError = S.lang === 'en' ? 'Could not load the catalog. Check connection and database policies.' : S.lang === 'az' ? 'Kataloqu yükləmək mümkün olmadı. Bağlantını və verilənlər bazası icazələrini yoxlayın.' : 'Не удалось загрузить каталог. Проверьте подключение и права доступа.';
-    } else S.products = (Array.isArray(productResult.data) ? productResult.data : []).map(p => ({ ...p, stock: null, available: true })); // stock is not tracked
+    } else S.products = (Array.isArray(productResult.data) ? productResult.data : []).map(p => ({ ...p, category: canonicalCategory(p.category), stock: null, available: true })); // stock is not tracked
     S.catalogReady = true;
     renderAll();
     renderPromotionTargetOptions();
