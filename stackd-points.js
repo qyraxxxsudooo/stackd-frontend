@@ -115,6 +115,16 @@
     $$('#stpAdmin').hidden = !admin;
   }
 
+  // Re-render the hero when the language changes, so its text follows the switcher.
+  if (typeof applyLanguage === 'function') {
+    const previousApplyLanguage = applyLanguage;
+    applyLanguage = function stackdPointsApplyLanguage() {
+      const result = previousApplyLanguage.apply(this, arguments);
+      if (state.loaded) paint();
+      return result;
+    };
+  }
+
   function applyPool(row) {
     state.balance = Math.max(0, Number(row.balance) || 0);
     state.limit = row.daily_limit_per_user == null ? null : Number(row.daily_limit_per_user);

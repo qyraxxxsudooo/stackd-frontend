@@ -236,7 +236,15 @@
   });
   if (typeof applyLanguage === 'function') {
     const prev = applyLanguage;
-    applyLanguage = function stackedApplyLanguage() { const r = prev.apply(this, arguments); labels(); window.stPaintFile?.(); return r; };
+    applyLanguage = function stackedApplyLanguage() {
+      const r = prev.apply(this, arguments);
+      labels();
+      const topup = $('#topupBtn');
+      const topupLabel = S.lang === 'en' ? 'Top up' : S.lang === 'az' ? 'Balansı artır' : 'Пополнить';
+      if (topup) { topup.title = topupLabel; topup.setAttribute('aria-label', S.lang === 'en' ? 'Top up balance' : S.lang === 'az' ? 'Balansı artır' : 'Пополнить баланс'); }
+      window.stPaintFile?.();
+      return r;
+    };
   }
   const cartTab = bar.querySelector('[data-tab="cart"]'), tabBadge = cartTab.querySelector('.st-tab-badge'), srcBadge = $('#badge');
   const syncBadge = () => {
@@ -372,15 +380,19 @@
   contextMenu.className = 'st-context-menu';
   contextMenu.hidden = true;
   contextMenu.setAttribute('role', 'menu');
-  const contextLabels = S.lang === 'en'
-    ? ['Back to top', 'Refresh page', 'Copy page link']
-    : S.lang === 'az'
-      ? ['Yuxarı qayıt', 'Səhifəni yenilə', 'Səhifə linkini köçür']
-      : ['В начало', 'Обновить страницу', 'Копировать ссылку'];
-  contextMenu.innerHTML =
-    '<button type="button" role="menuitem" data-st-context="top">' + contextLabels[0] + '</button>' +
-    '<button type="button" role="menuitem" data-st-context="reload">' + contextLabels[1] + '</button>' +
-    '<button type="button" role="menuitem" data-st-context="copy">' + contextLabels[2] + '</button>';
+  // Labels are read on every open, so the menu follows the language chosen at that moment.
+  const renderContextLabels = () => {
+    const labels = S.lang === 'en'
+      ? ['Back to top', 'Refresh page', 'Copy page link']
+      : S.lang === 'az'
+        ? ['Yuxarı qayıt', 'Səhifəni yenilə', 'Səhifə linkini köçür']
+        : ['В начало', 'Обновить страницу', 'Копировать ссылку'];
+    contextMenu.innerHTML =
+      '<button type="button" role="menuitem" data-st-context="top">' + labels[0] + '</button>' +
+      '<button type="button" role="menuitem" data-st-context="reload">' + labels[1] + '</button>' +
+      '<button type="button" role="menuitem" data-st-context="copy">' + labels[2] + '</button>';
+  };
+  renderContextLabels();
   document.body.append(contextMenu);
   let contextHideTimer = 0;
   const hideContextMenu = () => {
@@ -396,6 +408,7 @@
     if (window.getSelection && window.getSelection().toString().trim()) return;
     event.preventDefault();
     clearTimeout(contextHideTimer);
+    renderContextLabels();
     contextMenu.hidden = false;
     contextMenu.classList.remove('is-open');
     const width = 204, height = 3 * 41 + 12;

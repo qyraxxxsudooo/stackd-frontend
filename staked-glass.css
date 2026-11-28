@@ -927,3 +927,18 @@ html body .detail .stp-cost{margin-left:20px;align-self:flex-start}
 /* Text on the storefront is not selectable; form fields stay editable. */
 html body, html body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none; }
 html body input, html body textarea, html body [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; }
+
+/* Points hero: value and unit stacked on one centre axis, so the block reads symmetric. */
+html body .stp-figure{flex-direction:column;align-items:center;gap:6px;margin:14px 0 6px}
+html body .stp-unit{opacity:.7;font-size:clamp(16px,2.6vw,22px);font-weight:600;letter-spacing:.02em}
+
+/* Right-click menu: one flat surface, one soft shadow, no border or inner edge. */
+html body .st-context-menu{border:0!important;border-radius:12px!important;padding:6px!important;background:var(--surface,#14161a)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 10px 30px rgba(0,0,0,.28)!important;width:200px!important}
+html body .st-context-menu button{border-radius:8px!important;min-height:36px!important;font-weight:500!important}
+html body .st-context-menu button:hover,html body .st-context-menu button:focus-visible{background:color-mix(in srgb,var(--text) 8%,transparent)!important;outline:none!important}
+
+/* Category chips: no outer capsule or border, the active chip is a plain tinted pill. */
+html body #chips{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0!important;gap:4px!important}
+html body #chips button{padding:8px 16px!important}
+html body #chips .chips-slider{border:0!important;background:color-mix(in srgb,var(--accent) 16%,transparent)!important}
+html body #chips button[aria-pressed=true]{color:var(--accent)!important}
