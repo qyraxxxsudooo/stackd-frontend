@@ -848,3 +848,10 @@ html body .stackd-points-price{display:inline-flex;gap:6px;align-items:center;fo
 html body .stackd-points-price b{font-variant-numeric:tabular-nums}
 @media (max-width:720px){html body .stp-hero{margin-top:12px;padding:40px 16px 32px;border-radius:24px}html body .stp-steps{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html body .stp-value.is-bump{animation:none}}
+
+/* Admin inline editor on each product card: points and AZN price */
+html body .card .stp-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.16)}
+html body .card .stp-inline label{display:grid;gap:3px;font-size:11px;color:var(--muted,#9aa0a6)}
+html body .card .stp-inline input{width:88px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:14px}
+html body .card .stp-inline button{margin-left:auto}
+html body .card .stp-inline-msg{flex-basis:100%;font-size:12px;color:var(--muted,#9aa0a6)}

@@ -276,21 +276,29 @@
 
   /* ───────── balance count-up ───────── */
   const bal = $('#userBalance');
-  let shown = null, writing = false, raf = 0;
+  let shown = null;   // last real balance we were asked to show (animation target)
+  let cur = null;     // number currently on screen (may be mid-animation)
+  let own = null;     // text our own frame wrote, so the observer can skip it
+  let raf = 0;
   if (bal) new MutationObserver(() => {
-    if (writing) return;
-    const target = Number(bal.textContent);
+    const txt = bal.textContent;
+    if (txt === own) return; // our own animation frame, not a real change
+    const target = Number(txt);
     if (!Number.isFinite(target) || target === shown) return;
-    const from = shown; shown = target;
-    if (from === null) return;
+    const from = cur ?? target;
+    shown = target;
+    if (cur === null) { cur = target; return; }
     const box = bal.closest('.balance-display');
     if (box) { box.classList.remove('is-up', 'is-down'); void box.offsetWidth; box.classList.add(target > from ? 'is-up' : 'is-down'); }
-    if (reduced() || !box) return;
     cancelAnimationFrame(raf);
+    if (reduced() || !box) { cur = target; return; }
+    own = from.toFixed(2); bal.textContent = own; // show the old figure before the first paint, then count to the new one
     const t0 = performance.now(), D = 700;
     const step = (now) => {
       const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3);
-      writing = true; bal.textContent = (from + (target - from) * e).toFixed(2); writing = false;
+      cur = p < 1 ? from + (target - from) * e : target;
+      own = cur.toFixed(2);
+      bal.textContent = own;
       if (p < 1) raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);

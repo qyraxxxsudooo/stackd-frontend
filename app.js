@@ -624,8 +624,28 @@ async function validateProductImage(file) {
   const isWebp = bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
   if (!(isJpeg || isPng || isWebp)) throw new Error('Файл не соответствует заявленному формату изображения.');
 }
-async function uploadProductImage(file) {
-  await validateProductImage(file);
+// Re-encode to WebP (max 1200 px on the long side) so product photos take far less space.
+async function toWebp(file) {
+  if (file.type === 'image/webp') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(1, 1200 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close?.();
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.86));
+    if (!blob || blob.size === 0) return file;
+    return new File([blob], 'product.webp', { type: 'image/webp' });
+  } catch (error) {
+    console.warn('WebP conversion skipped:', error);
+    return file;
+  }
+}
+async function uploadProductImage(originalFile) {
+  await validateProductImage(originalFile);
+  const file = await toWebp(originalFile);
   const extension = IMAGE_TYPES[file.type];
   const objectPath = `products/${crypto.randomUUID()}.${extension}`;
   const { error } = await _supabase.storage.from(PRODUCT_BUCKET).upload(objectPath, file, {

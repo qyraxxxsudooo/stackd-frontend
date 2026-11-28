@@ -143,9 +143,119 @@
       const result = baseRenderAll();
       const allButton = $('#chips button[data-cat="All"]');
       if (allButton) allButton.textContent = S.lang === 'en' ? 'All' : S.lang === 'az' ? 'Hamısı' : 'Все';
+      decorateAdminInline(original);
       return result;
     } finally { S.products = original; }
   };
+
+  // Admin only: points price and AZN price edited straight on each card, without opening the catalog.
+  function decorateAdminInline(products) {
+    if (!isAdmin()) return;
+    ensureWebpButton();
+    const byId = new Map(products.map(p => [String(p.id), p]));
+    document.querySelectorAll('.card[data-id]').forEach(card => {
+      const id = String(card.dataset.id);
+      const p = byId.get(id);
+      const body = card.querySelector('.card-body');
+      if (!p || !body || body.querySelector('.stp-inline')) return;
+      const original = Number(promo.originalPrices?.[id]);
+      const price = Number.isFinite(original) && original > 0 ? original : Number(p.price);
+      const form = document.createElement('form');
+      form.className = 'stp-inline';
+      form.dataset.id = id;
+      form.innerHTML = `<label>${S.lang === 'en' ? 'Points' : S.lang === 'az' ? 'Bal' : 'Баллы'}<input name="points" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${p.points_cost ?? ''}" placeholder="—"></label>` +
+        `<label>AZN<input name="price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="${price.toFixed(2)}"></label>` +
+        `<button type="submit" class="btn btn-primary sm">${S.lang === 'en' ? 'Save' : S.lang === 'az' ? 'Saxla' : 'Сохранить'}</button><small class="stp-inline-msg" aria-live="polite"></small>`;
+      body.append(form);
+    });
+  }
+  document.addEventListener('submit', event => {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.classList.contains('stp-inline')) return;
+    event.preventDefault();
+    saveInline(form);
+  });
+  async function saveInline(form) {
+    const msg = form.querySelector('.stp-inline-msg');
+    const button = form.querySelector('button');
+    const id = form.dataset.id;
+    const product = S.products.find(x => String(x.id) === id);
+    const pointsRaw = form.elements.points.value.trim();
+    const points = pointsRaw === '' ? null : Number(pointsRaw);
+    const price = Number(form.elements.price.value);
+    try {
+      if (!isAdmin()) throw new Error('Недостаточно прав.');
+      if (!product) throw new Error('Товар не найден. Обновите страницу.');
+      if (points !== null && (!Number.isInteger(points) || points < 1 || points > 100000)) throw new Error('Баллы: целое число от 1 до 100000, или пусто.');
+      if (!Number.isFinite(price) || price < 0 || price > 100000 || Math.round(price * 100) !== price * 100) throw new Error('Цена: от 0 до 100000, до двух знаков.');
+      const discounted = promo.enabled && promotionMatches(product, promo);
+      const stored = discounted ? Number((price * (1 - Number(promo.percent) / 100)).toFixed(2)) : price;
+      button.disabled = true;
+      msg.textContent = S.lang === 'en' ? 'Saving…' : S.lang === 'az' ? 'Saxlanılır…' : 'Сохранение…';
+      const { data, error } = await _supabase.from('products').update({ price: stored, points_cost: points }).eq('id', id).select('id').maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('Не сохранилось: нет прав или товар удалён.');
+      if (discounted) promo.originalPrices[id] = price; else delete promo.originalPrices[id];
+      if (promo.enabled) await persistPromotion();
+      await load();
+      toast(S.lang === 'en' ? 'Saved.' : S.lang === 'az' ? 'Saxlanıldı.' : 'Сохранено.');
+    } catch (error) {
+      msg.textContent = error?.message || 'Ошибка сохранения.';
+      button.disabled = false;
+    }
+  }
+
+  // Admin only: one button converts every product photo still stored as JPEG or PNG into WebP.
+  function ensureWebpButton() {
+    if (document.getElementById('stpWebpBtn')) return;
+    const head = $('#adminList')?.parentElement?.querySelector('.row');
+    if (!head) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.id = 'stpWebpBtn';
+    button.className = 'btn btn-ghost sm';
+    button.textContent = 'Картинки → WebP';
+    button.addEventListener('click', migrateProductImagesToWebp);
+    head.append(button);
+  }
+  async function migrateProductImagesToWebp(event) {
+    const button = event.currentTarget;
+    const todo = S.products.filter(p => p.image_url && !/\.webp(\?|$)/i.test(p.image_url));
+    if (!todo.length) { toast('Все картинки уже в WebP.'); return; }
+    if (!window.confirm(`Перевести в WebP ${todo.length} картинок?`)) return;
+    button.disabled = true;
+    let done = 0, failed = 0;
+    for (const product of todo) {
+      button.textContent = `WebP ${done + failed + 1}/${todo.length}…`;
+      let uploadedPath = null;
+      try {
+        const response = await fetch(product.image_url);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        const webp = await toWebp(new File([blob], 'source', { type: blob.type || 'image/jpeg' }));
+        if (webp.type !== 'image/webp') throw new Error('WebP conversion failed');
+        uploadedPath = `products/${crypto.randomUUID()}.webp`;
+        const uploaded = await _supabase.storage.from(PRODUCT_BUCKET).upload(uploadedPath, webp, { cacheControl: '31536000', upsert: false, contentType: 'image/webp' });
+        if (uploaded.error) throw uploaded.error;
+        const { data } = _supabase.storage.from(PRODUCT_BUCKET).getPublicUrl(uploadedPath);
+        const { error } = await _supabase.from('products').update({ image_url: data.publicUrl }).eq('id', product.id);
+        if (error) throw error;
+        const oldPath = getProductStoragePath(product.image_url);
+        if (oldPath) await _supabase.storage.from(PRODUCT_BUCKET).remove([oldPath]);
+        uploadedPath = null;
+        done++;
+      } catch (error) {
+        failed++;
+        console.warn('WebP migration skipped for', product.name, error);
+        if (uploadedPath) await _supabase.storage.from(PRODUCT_BUCKET).remove([uploadedPath]).catch(() => {});
+      }
+    }
+    button.disabled = false;
+    button.textContent = 'Картинки → WebP';
+    await load();
+    renderAdmin();
+    toast(`WebP: готово ${done}${failed ? `, с ошибкой ${failed}` : ''}.`);
+  }
 
   renderCart = function stackdRenderCart() {
     const original = S.products;
