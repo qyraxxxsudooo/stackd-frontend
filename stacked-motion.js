@@ -595,20 +595,28 @@
     if (!el) return;
     const finish = () => { el.remove(); document.documentElement.classList.add('stacked-reveal'); setTimeout(() => document.documentElement.classList.remove('stacked-reveal'), 1600); document.dispatchEvent(new CustomEvent('stacked:splash-end')); };
     if (reducedMQ.matches || document.documentElement.dataset.motion === 'off') { finish(); return; }
-    // The CSS timeline takes about 2 s. Open the curtain once it has played and the page has loaded; a tap or key skips it.
-    const MIN = 2700, MAX = 3600, started = performance.now();
+    // The CSS timeline runs about 3.2 s and always plays to the end (no tap or key skip).
+    // Then the logo flies into the header and the orange halves slide away.
+    const MIN = 3300, MAX = 4800, started = performance.now();
     let left = false;
+    const fly = () => {
+      const logo = el.querySelector('.sp-logo');
+      const target = document.querySelector('stacked-logo');
+      if (!logo || !target) return;
+      const a = logo.getBoundingClientRect(), t = target.getBoundingClientRect();
+      if (!a.width || !t.width) return;
+      logo.classList.add('is-flying');
+      const k = t.width / a.width;
+      logo.style.transform = 'translate(' + (t.left + t.width / 2 - a.left - a.width / 2) + 'px,' + (t.top + t.height / 2 - a.top - a.height / 2) + 'px) scale(' + k + ')';
+    };
     const leave = () => {
       if (left) return; left = true;
       el.classList.add('is-leaving');
-      setTimeout(finish, 1100);
+      fly();
+      setTimeout(finish, 1400);
     };
-    const ready = () => {
-      const wait = Math.max(0, MIN - (performance.now() - started));
-      setTimeout(leave, wait);
-    };
+    const ready = () => setTimeout(leave, Math.max(0, MIN - (performance.now() - started)));
     if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready, { once: true });
-    ['pointerdown', 'keydown'].forEach((ev) => G.addEventListener(ev, leave, { once: true, passive: true }));
     setTimeout(leave, MAX);
   }
 
