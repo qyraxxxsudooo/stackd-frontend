@@ -95,48 +95,53 @@ try {
 <link rel="stylesheet" href="staked-polish.css">
 <link rel="stylesheet" href="staked-glass.css">
 <style>
-/* STAKED splash. The real logo (assets/icons/logo.svg) builds itself, then the screen floods orange.
-   CSS only, transform and opacity only. 4 s CSS failsafe if JS never runs. */
-#stackedSplash{position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none;background:transparent;animation:stackedSplashSafe .01s linear 7s forwards;--sp-bg:#f7f3ec;--sp-or:#c2500a;--sp-amber:#ffd27a}
+/* STAKED splash. Only the logo: its three parts stack up, the tile appears under them,
+   then mustard, tomato and brand-orange layers grow out of the tile and fill the screen.
+   About 3.6 s, always plays to the end. Transform and opacity only. 7 s CSS failsafe. */
+#stackedSplash{--L:clamp(96px,27vw,128px);--cy:calc(50% - 36px);position:fixed;inset:0;z-index:2147483000;overflow:hidden;pointer-events:none;animation:stackedSplashSafe .01s linear 7s forwards;--sp-bg:#f7f3ec;--sp-or:#c2500a}
 html.stacked-dark #stackedSplash{--sp-bg:#141311}
 html[data-motion=off] #stackedSplash{display:none}
-#stackedSplash .sp-flood{position:absolute;left:50%;top:calc(50% - 49px);width:260vmax;height:260vmax;margin:-130vmax 0 0 -130vmax;border-radius:50%;transform:scale(0);will-change:transform;animation:spFlood .62s cubic-bezier(.77,0,.175,1) forwards}
-#stackedSplash .sp-f1{background:#f2b533;animation-delay:1.0s}
-#stackedSplash .sp-f2{background:#d4351c;animation-delay:1.35s}
-#stackedSplash .sp-f3{background:var(--sp-or);animation-delay:1.7s}
+@media (min-width:900px) and (min-height:700px){#stackedSplash{--L:150px}}
 #stackedSplash .sp-bg{position:absolute;inset:0;overflow:hidden;background:var(--sp-bg);will-change:transform}
-#stackedSplash .sp-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;color:#fff;transition:opacity .3s cubic-bezier(.23,1,.32,1),transform .3s cubic-bezier(.23,1,.32,1)}
-#stackedSplash .sp-logo{width:132px;height:132px;overflow:visible;animation:spPop .55s cubic-bezier(.23,1,.32,1) .1s both}
-#stackedSplash .sp-logo *{transform-box:fill-box;transform-origin:center}
-#stackedSplash .sp-dome{animation:spDome .6s cubic-bezier(.23,1,.32,1) .45s both}
-#stackedSplash .sp-l1{animation:spFromL .55s cubic-bezier(.23,1,.32,1) .62s both}
-#stackedSplash .sp-l2{animation:spFromR .55s cubic-bezier(.23,1,.32,1) .74s both}
-#stackedSplash .sp-steam{fill:none;stroke:#fff;stroke-width:1.1;stroke-linecap:round;opacity:0;animation:spSteam 1.5s cubic-bezier(.23,1,.32,1) both}
-#stackedSplash .sp-steam:nth-of-type(1){animation-delay:2.0s}
-#stackedSplash .sp-steam:nth-of-type(2){animation-delay:2.15s}
-#stackedSplash .sp-steam:nth-of-type(3){animation-delay:2.3s}
-#stackedSplash .sp-spark{fill:var(--sp-amber);opacity:0;animation:spSpark .7s cubic-bezier(.23,1,.32,1) both}
-#stackedSplash .sp-spark:nth-of-type(odd){fill:#fff}
-#stackedSplash .sp-word{display:flex;overflow:hidden;padding:2px 0 6px}
-#stackedSplash .sp-word span{display:block;font:800 30px/1.1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.22em;margin-right:-.22em;transform:translateY(115%);will-change:transform;animation:spRise .7s cubic-bezier(.23,1,.32,1) both}
-#stackedSplash .sp-word span:nth-child(1){animation-delay:2.0s}
-#stackedSplash .sp-word span:nth-child(2){animation-delay:2.05s}
-#stackedSplash .sp-word span:nth-child(3){animation-delay:2.1s}
-#stackedSplash .sp-word span:nth-child(4){animation-delay:2.15s}
-#stackedSplash .sp-word span:nth-child(5){animation-delay:2.2s}
-#stackedSplash .sp-word span:nth-child(6){animation-delay:2.25s}
-#stackedSplash .sp-tag{margin:-6px 0 0;font:500 13px/1.3 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;color:rgba(255,255,255,.78);opacity:0;animation:spFade .5s cubic-bezier(.23,1,.32,1) 2.5s both}
-#stackedSplash.is-leaving .sp-word,#stackedSplash.is-leaving .sp-tag{opacity:0;animation:none;transition:opacity .25s cubic-bezier(.23,1,.32,1)}
-#stackedSplash .sp-logo.is-flying{transition:transform .85s cubic-bezier(.77,0,.175,1);animation:none;opacity:1}
-#stackedSplash.is-leaving .sp-bg{transform:translateY(-101%);transition:transform .85s cubic-bezier(.77,0,.175,1) .25s}
-@keyframes spFlood{to{transform:scale(1)}}
-@keyframes spPop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
-@keyframes spDome{from{opacity:0;transform:translateY(-26px) scaleY(.7)}60%{opacity:1;transform:translateY(1px) scaleY(1.04)}to{opacity:1;transform:none}}
-@keyframes spFromL{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
-@keyframes spFromR{from{opacity:0;transform:translateX(30px)}to{opacity:1;transform:none}}
-@keyframes spSteam{0%{opacity:0;transform:translateY(5px)}35%{opacity:.75}100%{opacity:0;transform:translateY(-12px)}}
-@keyframes spSpark{0%{opacity:0;transform:translate(0,0) scale(.4)}20%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) scale(1)}}
-@keyframes spRise{from{transform:translateY(115%)}to{transform:none}}
+#stackedSplash .sp-layer{position:absolute;left:50%;top:var(--cy);width:var(--L);height:var(--L);margin:calc(var(--L) / -2) 0 0 calc(var(--L) / -2);border-radius:calc(var(--L) * .28);transform:scale(.9);opacity:0;will-change:transform;animation:spGrow .9s cubic-bezier(.77,0,.175,1) both}
+#stackedSplash .sp-l1{background:#f2b533;animation-delay:1.45s}
+#stackedSplash .sp-l2{background:#d9381e;animation-delay:1.7s}
+#stackedSplash .sp-l3{background:var(--sp-or);animation-delay:1.95s}
+#stackedSplash .sp-logo{position:absolute;left:50%;top:var(--cy);width:var(--L);height:var(--L);margin:calc(var(--L) / -2) 0 0 calc(var(--L) / -2);overflow:visible}
+#stackedSplash .sp-logo *{transform-box:fill-box}
+#stackedSplash .tile{transform-origin:50% 50%;transform:scale(.4);opacity:0;filter:drop-shadow(0 1px 1.6px rgba(80,25,0,.28));animation:spTile .6s cubic-bezier(.34,1.56,.64,1) .95s both}
+#stackedSplash .ln{transform-origin:50% 50%;transform:scaleX(0);animation:spLine .5s cubic-bezier(.23,1,.32,1) both}
+#stackedSplash .o .ln1{animation-delay:.1s}
+#stackedSplash .o .ln2{animation-delay:.24s}
+#stackedSplash .o .dome{transform-origin:50% 100%;transform:translateY(-14px);opacity:0;animation:spDome .5s both .42s}
+#stackedSplash .o{animation:spHide .2s linear 1.05s both}
+#stackedSplash .w{opacity:0;animation:spShow .2s linear 1.05s both}
+#stackedSplash .stm{fill:none;stroke:#fff;stroke-width:1.2;stroke-linecap:round;opacity:0;animation:spSteam 1.4s cubic-bezier(.23,1,.32,1) both}
+#stackedSplash .stm:nth-of-type(1){animation-delay:2.25s}
+#stackedSplash .stm:nth-of-type(2){animation-delay:2.45s}
+#stackedSplash .stm:nth-of-type(3){animation-delay:2.35s}
+#stackedSplash .sp-word{position:absolute;left:0;right:0;top:calc(var(--cy) + var(--L) / 2 + 30px);display:flex;justify-content:center;overflow:hidden;padding-bottom:4px;color:#fff}
+#stackedSplash .sp-word span{display:block;font:800 30px/1.1 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.24em;margin-right:-.24em;transform:translateY(110%);animation:spRise .7s cubic-bezier(.23,1,.32,1) both}
+#stackedSplash .sp-word span:nth-child(1){animation-delay:2.30s}
+#stackedSplash .sp-word span:nth-child(2){animation-delay:2.35s}
+#stackedSplash .sp-word span:nth-child(3){animation-delay:2.40s}
+#stackedSplash .sp-word span:nth-child(4){animation-delay:2.45s}
+#stackedSplash .sp-word span:nth-child(5){animation-delay:2.50s}
+#stackedSplash .sp-word span:nth-child(6){animation-delay:2.55s}
+#stackedSplash .sp-tag{position:absolute;left:0;right:0;top:calc(var(--cy) + var(--L) / 2 + 74px);margin:0;text-align:center;font:500 14px/1.3 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.04em;color:rgba(255,255,255,.8);opacity:0;animation:spFade .6s cubic-bezier(.23,1,.32,1) 2.75s both}
+#stackedSplash.is-leaving .sp-word,#stackedSplash.is-leaving .sp-tag{animation:none;opacity:0;transition:opacity .25s cubic-bezier(.23,1,.32,1)}
+#stackedSplash.is-leaving .stm{animation:none;opacity:0}
+#stackedSplash .sp-logo.is-flying{transition:transform .85s cubic-bezier(.77,0,.175,1) .1s}
+#stackedSplash .sp-logo.is-fading{opacity:0;transition:opacity .3s cubic-bezier(.23,1,.32,1)}
+#stackedSplash.is-leaving .sp-bg{transform:translateY(-101%);transition:transform .85s cubic-bezier(.77,0,.175,1) .3s}
+@keyframes spLine{to{transform:none}}
+@keyframes spDome{0%{opacity:0;transform:translateY(-14px);animation-timing-function:cubic-bezier(.55,0,1,.45)}30%{opacity:1}62%{opacity:1;transform:translateY(0) scale(1.08,.86);animation-timing-function:cubic-bezier(.23,1,.32,1)}82%{opacity:1;transform:scale(.97,1.04)}100%{opacity:1;transform:none}}
+@keyframes spTile{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes spHide{to{opacity:0}}
+@keyframes spShow{to{opacity:1}}
+@keyframes spGrow{0%{opacity:0;transform:scale(.9)}3%{opacity:1}100%{opacity:1;transform:scale(40)}}
+@keyframes spSteam{0%{opacity:0;transform:translateY(2px)}35%{opacity:.85}100%{opacity:0;transform:translateY(-5px)}}
+@keyframes spRise{to{transform:none}}
 @keyframes spFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 @keyframes stackedSplashSafe{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){#stackedSplash{display:none}}
@@ -161,21 +166,15 @@ try{
 
 <body class="notranslate" translate="no">
 <div id="stackedSplash" aria-hidden="true">
-  <div class="sp-bg"><div class="sp-flood sp-f1"></div><div class="sp-flood sp-f2"></div><div class="sp-flood sp-f3"></div></div>
-  <div class="sp-center">
-    <svg class="sp-logo" viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
-      <rect width="32" height="32" rx="9" fill="#c2500a"/>
-      <path class="sp-dome" d="M7 15a9 7 0 0 1 18 0z" fill="#fff" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-      <path class="sp-l1" d="M7 19h18" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-      <path class="sp-l2" d="M9 23h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-      <path class="sp-steam" d="M12 6c-1.4-1.3 1.4-2.2 0-3.6"/>
-      <path class="sp-steam" d="M16 5c-1.4-1.3 1.4-2.2 0-3.6"/>
-      <path class="sp-steam" d="M20 6c-1.4-1.3 1.4-2.2 0-3.6"/>
-      <circle class="sp-spark" cx="16" cy="19" r="0.7" style="--dx:-15px;--dy:-3px;animation-delay:1.9s"/><circle class="sp-spark" cx="16" cy="19" r="0.8999999999999999" style="--dx:15px;--dy:-3px;animation-delay:1.99s"/><circle class="sp-spark" cx="16" cy="19" r="1.1" style="--dx:-12px;--dy:7px;animation-delay:2.03s"/><circle class="sp-spark" cx="16" cy="19" r="0.7" style="--dx:12px;--dy:7px;animation-delay:2.07s"/><circle class="sp-spark" cx="16" cy="19" r="0.8999999999999999" style="--dx:-6px;--dy:10px;animation-delay:2.11s"/><circle class="sp-spark" cx="16" cy="19" r="1.1" style="--dx:6px;--dy:10px;animation-delay:2.15s"/><circle class="sp-spark" cx="16" cy="19" r="0.7" style="--dx:-18px;--dy:2px;animation-delay:2.19s"/><circle class="sp-spark" cx="16" cy="19" r="0.8999999999999999" style="--dx:18px;--dy:2px;animation-delay:2.23s"/>
-    </svg>
-    <div class="sp-word"><span>S</span><span>T</span><span>A</span><span>K</span><span>E</span><span>D</span></div>
-    <p class="sp-tag" id="spTag"></p>
-  </div>
+  <div class="sp-bg"><div class="sp-layer sp-l1"></div><div class="sp-layer sp-l2"></div><div class="sp-layer sp-l3"></div></div>
+  <svg class="sp-logo" viewBox="0 0 32 32">
+    <rect class="tile" width="32" height="32" rx="9" fill="#c2500a"/>
+    <g class="o"><path class="ln ln1" d="M7 19h18" stroke="#c2500a" stroke-width="2.2" stroke-linecap="round"/><path class="ln ln2" d="M9 23h14" stroke="#c2500a" stroke-width="2.2" stroke-linecap="round"/><path class="dome" d="M7 15a9 7 0 0 1 18 0z" fill="#c2500a" stroke="#c2500a" stroke-width="2.2" stroke-linejoin="round"/></g>
+    <g class="w"><path class="ln ln1" d="M7 19h18" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path class="ln ln2" d="M9 23h14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><path class="dome" d="M7 15a9 7 0 0 1 18 0z" fill="#fff" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/></g>
+    <path class="stm" d="M12 6.5c-1-1 1-1.8 0-3"/><path class="stm" d="M16 6c-1-1 1-1.8 0-3"/><path class="stm" d="M20 6.5c-1-1 1-1.8 0-3"/>
+  </svg>
+  <div class="sp-word"><span>S</span><span>T</span><span>A</span><span>K</span><span>E</span><span>D</span></div>
+  <p class="sp-tag" id="spTag"></p>
 </div>
 <script>
 try{var l=localStorage.getItem('pdd.lang')||(navigator.language||'ru').slice(0,2);

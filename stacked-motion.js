@@ -564,8 +564,8 @@
         const go = () => this._anim((u) => logoIntro(this._R, 'L', u), 1.15, 1.2);
         if (splash && document.body.contains(splash)) {
           this._R.put('L.t', { o: 0 }); ['a', 'b', 'd'].forEach((p) => this._R.put('L.' + p, { o: 0 }));
-          const once = () => { document.removeEventListener('stacked:splash-end', once); clearTimeout(tm); go(); };
-          const tm = setTimeout(once, 5000);
+          const once = (e) => { document.removeEventListener('stacked:splash-end', once); clearTimeout(tm); if (e && e.detail && e.detail.landed) logoStatic(this._R, 'L'); else go(); };
+          const tm = setTimeout(once, 7000);
           document.addEventListener('stacked:splash-end', once);
         } else go();
       }
@@ -593,27 +593,34 @@
   function initSplash() {
     const el = document.getElementById('stackedSplash');
     if (!el) return;
-    const finish = () => { el.remove(); document.documentElement.classList.add('stacked-reveal'); setTimeout(() => document.documentElement.classList.remove('stacked-reveal'), 1600); document.dispatchEvent(new CustomEvent('stacked:splash-end')); };
+    let landed = false;
+    const finish = () => {
+      el.remove();
+      document.documentElement.classList.add('stacked-reveal');
+      setTimeout(() => document.documentElement.classList.remove('stacked-reveal'), 1600);
+      document.dispatchEvent(new CustomEvent('stacked:splash-end', { detail: { landed } }));
+    };
     if (reducedMQ.matches || document.documentElement.dataset.motion === 'off') { finish(); return; }
-    // The CSS timeline runs about 3.2 s and always plays to the end (no tap or key skip).
-    // Then the logo flies into the header and the orange halves slide away.
-    const MIN = 3300, MAX = 4800, started = performance.now();
+    // The CSS timeline lasts about 3.5 s and always plays to the end: no tap or key skip.
+    // Then the logo flies into the header and the orange curtain lifts.
+    const MIN = 3600, MAX = 5000, started = performance.now();
     let left = false;
     const fly = () => {
       const logo = el.querySelector('.sp-logo');
-      const target = document.querySelector('stacked-logo');
-      if (!logo || !target) return;
-      const a = logo.getBoundingClientRect(), t = target.getBoundingClientRect();
-      if (!a.width || !t.width) return;
+      const target = document.querySelector('header stacked-logo, stacked-logo');
+      if (!logo) return;
+      const a = logo.getBoundingClientRect(), t = target ? target.getBoundingClientRect() : null;
+      if (!t || !t.width || !a.width) { logo.classList.add('is-fading'); return; }
       logo.classList.add('is-flying');
-      const k = t.width / a.width;
-      logo.style.transform = 'translate(' + (t.left + t.width / 2 - a.left - a.width / 2) + 'px,' + (t.top + t.height / 2 - a.top - a.height / 2) + 'px) scale(' + k + ')';
+      const k = a.width / (logo.clientWidth || 120) || 1; // the scene is scaled on big screens
+      logo.style.transform = 'translate(' + (t.left + t.width / 2 - a.left - a.width / 2) / k + 'px,' + (t.top + t.height / 2 - a.top - a.height / 2) / k + 'px) scale(' + (t.width / a.width) + ')';
+      landed = true;
     };
     const leave = () => {
       if (left) return; left = true;
       el.classList.add('is-leaving');
       fly();
-      setTimeout(finish, 1400);
+      setTimeout(finish, 1250);
     };
     const ready = () => setTimeout(leave, Math.max(0, MIN - (performance.now() - started)));
     if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready, { once: true });
