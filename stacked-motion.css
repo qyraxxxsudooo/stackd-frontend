@@ -6,8 +6,6 @@ stacked-logo img{display:block;width:100%;height:100%}
 
 /* First-visit splash. The inline <style> in <head> paints it on the very first frame;
    this block only positions the lock-up. It never captures pointer events. */
-#stackedSplash{display:grid;place-items:center}
-#stackedSplash stacked-motion{width:min(78vw,380px)}
 
 /* "How it works" section */
 .stacked-how{padding-block:clamp(40px,7vw,88px)}

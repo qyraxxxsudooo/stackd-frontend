@@ -595,18 +595,21 @@
     if (!el) return;
     const finish = () => { el.remove(); document.documentElement.classList.add('stacked-reveal'); setTimeout(() => document.documentElement.classList.remove('stacked-reveal'), 1600); document.dispatchEvent(new CustomEvent('stacked:splash-end')); };
     if (reducedMQ.matches || document.documentElement.dataset.motion === 'off') { finish(); return; }
-    const m = document.createElement('stacked-motion');
-    m.setAttribute('type', 'intro'); m.setAttribute('aria-hidden', 'true');
-    el.appendChild(m);
+    // The CSS timeline takes about 2 s. Open the curtain once it has played and the page has loaded; a tap or key skips it.
+    const MIN = 2150, MAX = 3500, started = performance.now();
     let left = false;
     const leave = () => {
       if (left) return; left = true;
-      el.style.transition = 'opacity .45s cubic-bezier(.22,.72,.18,1)'; el.style.opacity = '0';
-      setTimeout(finish, 470);
+      el.classList.add('is-leaving');
+      setTimeout(finish, 1100);
     };
-    m.addEventListener('stacked-ended', () => setTimeout(leave, 320));
+    const ready = () => {
+      const wait = Math.max(0, MIN - (performance.now() - started));
+      setTimeout(leave, wait);
+    };
+    if (document.readyState === 'complete') ready(); else window.addEventListener('load', ready, { once: true });
     ['pointerdown', 'keydown'].forEach((ev) => G.addEventListener(ev, leave, { once: true, passive: true }));
-    setTimeout(leave, 3000);
+    setTimeout(leave, MAX);
   }
 
   G.StackedMotion = { create, easing: E, version: '1.0.0' };
