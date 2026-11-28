@@ -1816,3 +1816,12 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initialise, { once: true });
   else initialise();
 })();
+
+// Browser zoom (Ctrl/Cmd + wheel, Ctrl/Cmd + plus/minus/0, and trackpad pinch on desktop) breaks the layout, so it is switched off.
+(() => {
+  document.addEventListener('wheel', event => { if (event.ctrlKey || event.metaKey) event.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', event => {
+    if ((event.ctrlKey || event.metaKey) && ['+', '-', '=', '0'].includes(event.key)) event.preventDefault();
+  });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(type => document.addEventListener(type, event => event.preventDefault()));
+})();
