@@ -136,7 +136,7 @@ const canonicalCategory = (value) => {
     const source = product.source_lang || 'ru';
     const translated = product.translations?.[selected];
     if (selected !== source && translated && typeof translated === 'object') {
-      return { ...product, name: translated.name || product.name, description: translated.description || product.description, category: translated.category || product.category };
+      return { ...product, name: translated.name || product.name, description: translated.description || product.description }; // category stays the canonical key; catLabel translates it
     }
     return product;
   }
