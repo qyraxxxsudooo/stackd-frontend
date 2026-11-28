@@ -238,6 +238,8 @@
     const prev = applyLanguage;
     applyLanguage = function stackedApplyLanguage() {
       const r = prev.apply(this, arguments);
+      // The built-in refresh only patches buttons; redraw the cards so tags, points and badges follow the language.
+      if (typeof renderAll === 'function') renderAll();
       labels();
       const topup = $('#topupBtn');
       const topupLabel = S.lang === 'en' ? 'Top up' : S.lang === 'az' ? 'Balansı artır' : 'Пополнить';
@@ -482,34 +484,20 @@
   menu.addEventListener('click', () => requestAnimationFrame(() => moveTo(selected(), true)));
 })();
 
-/* Category chips: the highlight follows the pointer and glides between words; a re-render keeps its last position so it slides instead of jumping. */
+/* Category chips: the highlight follows the pointer and glides between words. Its position lives on #chips (--sx, --sw), so a re-render creates the new slider already in place and it moves on from there. */
 (function chipsGlide() {
   const chips = document.getElementById('chips');
   if (!chips) return;
-  let last = { w: 0, x: 0 };
-  const slider = () => chips.querySelector('#chipsSlider');
-  const place = (button) => {
-    const s = slider();
-    if (!s || !button) return;
-    last = { w: button.offsetWidth, x: button.offsetLeft };
-    s.style.width = last.w + 'px';
-    s.style.setProperty('--sx', last.x + 'px');
-  };
   const active = () => chips.querySelector('button[aria-pressed="true"]');
+  const place = (button) => {
+    if (!button) return;
+    chips.style.setProperty('--sx', button.offsetLeft + 'px');
+    chips.style.setProperty('--sw', button.offsetWidth + 'px');
+  };
   chips.addEventListener('pointerover', (e) => { const b = e.target.closest('button[data-cat]'); if (b) place(b); });
   chips.addEventListener('pointerleave', () => place(active()));
   chips.addEventListener('focusin', (e) => { const b = e.target.closest('button[data-cat]'); if (b) place(b); });
-  new MutationObserver(() => {
-    const s = slider();
-    if (!s || !last.w) return;
-    s.style.transition = 'none';
-    s.style.width = last.w + 'px';
-    s.style.setProperty('--sx', last.x + 'px');
-    void s.offsetWidth;
-    s.style.transition = '';
-    requestAnimationFrame(() => place(active()));
-  }).observe(chips, { childList: true });
-  // Language switches rewrite the labels in place and change their widths, so re-measure on text and size changes.
+  // Labels change width on a language switch, so re-measure after text, size and font changes.
   let settle = 0;
   const replace = () => { cancelAnimationFrame(settle); settle = requestAnimationFrame(() => place(active())); };
   new MutationObserver(replace).observe(chips, { subtree: true, characterData: true, childList: true });
@@ -517,5 +505,5 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(replace);
   document.addEventListener('click', (e) => { if (e.target.closest('#langDropdown, #langChoice')) { replace(); setTimeout(replace, 150); setTimeout(replace, 450); } });
   window.addEventListener('resize', replace);
-  requestAnimationFrame(() => place(active()));
+  replace();
 })();

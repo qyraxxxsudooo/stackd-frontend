@@ -1006,3 +1006,4 @@ html body #settingsPanel .settings-sec,html body .settings-panel .settings-body 
 /* A shared grouped-surface rule uses a two-id selector, so the settings groups need the same weight to lose their outline. */
 html body #settingsPanel#settingsPanel .settings-sec{border:0!important}
 html body #chips button:not([aria-pressed=true]){color:color-mix(in srgb,var(--text) 74%,transparent)!important}
+html body #chips .chips-slider{transform:translateX(var(--sx,4px))!important;width:var(--sw,60px)!important}
