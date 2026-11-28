@@ -204,72 +204,120 @@
   }
 
   // Admin only: points price and AZN price edited straight on each card, without opening the catalog.
+  const CATEGORY_KEYS = ['Burgers', 'Combos', 'Sides', 'Drinks', 'Desserts'];
+  const CATEGORY_NAMES = { Burgers: ['Бургеры', 'Burgers', 'Burgerlər'], Combos: ['Комбо', 'Combos', 'Kombo'], Sides: ['Закуски', 'Sides', 'Qəlyanaltılar'], Drinks: ['Напитки', 'Drinks', 'İçkilər'], Desserts: ['Десерты', 'Desserts', 'Desertlər'] };
+  const L = (ru, en, az) => S.lang === 'en' ? en : S.lang === 'az' ? az : ru;
+  const catName = key => { const n = CATEGORY_NAMES[key]; return n ? L(n[0], n[1], n[2]) : key; };
+
+  // Admin only: a pencil on each card opens an editor over the card for every field of the product.
   function decorateAdminInline(products) {
     if (!isAdmin()) return;
     ensureWebpButton();
     const byId = new Map(products.map(p => [String(p.id), p]));
-    document.querySelectorAll('.card[data-id]').forEach(card => {
-      const id = String(card.dataset.id);
-      const p = byId.get(id);
-      if (!p || card.querySelector('.stp-edit-btn')) return;
-      const original = Number(promo.originalPrices?.[id]);
-      const price = Number.isFinite(original) && original > 0 ? original : Number(p.price);
-      const L = (ru, en, az) => S.lang === 'en' ? en : S.lang === 'az' ? az : ru;
+    document.querySelectorAll('.card[data-id]').forEach(cardEl => {
+      const id = String(cardEl.dataset.id);
+      if (!byId.has(id) || cardEl.querySelector('.stp-edit-btn')) return;
       const open = document.createElement('button');
       open.type = 'button';
       open.className = 'stp-edit-btn';
-      open.setAttribute('aria-label', L('Изменить цену и баллы', 'Edit price and points', 'Qiyməti və balı dəyiş'));
+      open.setAttribute('aria-label', L('Редактировать товар', 'Edit product', 'Məhsulu redaktə et'));
       open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
-      const form = document.createElement('form');
-      form.className = 'stp-inline';
-      form.dataset.id = id;
-      form.hidden = true;
-      form.innerHTML = `<div class="stp-inline-row"><label>${L('Баллы', 'Points', 'Bal')}<input name="points" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${p.points_cost ?? ''}" placeholder="${L('нет', 'none', 'yox')}"></label>` +
-        `<label>AZN<input name="price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="${price.toFixed(2)}"></label></div>` +
-        `<div class="stp-inline-row"><button type="button" class="stp-inline-cancel">${L('Отмена', 'Cancel', 'Ləğv et')}</button><button type="submit" class="stp-inline-save">${L('Сохранить', 'Save', 'Saxla')}</button></div><small class="stp-inline-msg" aria-live="polite"></small>`;
-      open.addEventListener('click', event => {
-        event.stopPropagation();
-        form.hidden = !form.hidden;
-        if (!form.hidden) form.elements.points.focus();
-      });
-      form.querySelector('.stp-inline-cancel').addEventListener('click', () => { form.hidden = true; });
-      form.addEventListener('click', event => event.stopPropagation());
-      card.append(open, form);
+      open.addEventListener('click', event => { event.stopPropagation(); openEditor(cardEl, id); });
+      cardEl.append(open);
     });
   }
-  document.addEventListener('submit', event => {
-    const form = event.target;
-    if (!(form instanceof HTMLFormElement) || !form.classList.contains('stp-inline')) return;
-    event.preventDefault();
-    saveInline(form);
-  });
+  function openEditor(cardEl, id) {
+    const p = S.products.find(x => String(x.id) === id);
+    if (!p) return;
+    const existing = cardEl.querySelector('.stp-inline');
+    if (existing) { existing.remove(); return; }
+    const original = Number(promo.originalPrices?.[id]);
+    const price = Number.isFinite(original) && original > 0 ? original : Number(p.price);
+    const cats = [...new Set([...CATEGORY_KEYS, ...S.products.map(x => x.category).filter(Boolean)])];
+    const form = document.createElement('form');
+    form.className = 'stp-inline';
+    form.dataset.id = id;
+    form.innerHTML = `
+      <label class="stp-photo"><img src="${esc(imgSrc(p))}" alt=""><span>${L('Сменить фото', 'Change photo', 'Şəkli dəyiş')}</span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+      <label>${L('Название', 'Name', 'Ad')}<input name="name" type="text" maxlength="120" required value="${esc(p.name || '')}"></label>
+      <label>${L('Описание', 'Description', 'Təsvir')}<textarea name="description" rows="2" maxlength="600">${esc(p.description || '')}</textarea></label>
+      <label>${L('Категория', 'Category', 'Kateqoriya')}<select name="category">${cats.map(c => `<option value="${esc(c)}"${c === p.category ? ' selected' : ''}>${esc(catName(c))}</option>`).join('')}</select></label>
+      <div class="stp-inline-row">
+        <label>AZN<input name="price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" required value="${price.toFixed(2)}"></label>
+        <label>${L('Баллы', 'Points', 'Bal')}<input name="points" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${p.points_cost ?? ''}" placeholder="${L('нет', 'none', 'yox')}"></label>
+      </div>
+      <label class="stp-check"><input name="active" type="checkbox"${p.active === false ? '' : ' checked'}> ${L('Показывать в каталоге', 'Show in catalog', 'Kataloqda göstər')}</label>
+      <small class="stp-inline-msg" aria-live="polite"></small>
+      <div class="stp-inline-row stp-inline-actions"><button type="button" class="stp-inline-cancel">${L('Отмена', 'Cancel', 'Ləğv et')}</button><button type="submit" class="stp-inline-save">${L('Сохранить', 'Save', 'Saxla')}</button></div>`;
+    ['click', 'pointerdown', 'keydown'].forEach(type => form.addEventListener(type, event => event.stopPropagation()));
+    form.querySelector('.stp-inline-cancel').addEventListener('click', () => form.remove());
+    const photo = form.elements.photo;
+    photo.addEventListener('change', () => {
+      const file = photo.files?.[0];
+      if (file) form.querySelector('.stp-photo img').src = URL.createObjectURL(file);
+    });
+    form.addEventListener('submit', event => { event.preventDefault(); saveInline(form); });
+    cardEl.append(form);
+    form.elements.name.focus();
+  }
   async function saveInline(form) {
     const msg = form.querySelector('.stp-inline-msg');
     const button = form.querySelector('.stp-inline-save');
     const id = form.dataset.id;
     const product = S.products.find(x => String(x.id) === id);
-    const pointsRaw = form.elements.points.value.trim();
+    const f = form.elements;
+    const name = f.name.value.trim();
+    const description = f.description.value.trim();
+    const category = f.category.value;
+    const pointsRaw = f.points.value.trim();
     const points = pointsRaw === '' ? null : Number(pointsRaw);
-    const price = Number(form.elements.price.value);
+    const price = Number(f.price.value);
+    const active = f.active.checked;
+    const file = f.photo.files?.[0] || null;
+    let uploadedPath = null;
     try {
-      if (!isAdmin()) throw new Error('Недостаточно прав.');
-      if (!product) throw new Error('Товар не найден. Обновите страницу.');
-      if (points !== null && (!Number.isInteger(points) || points < 1 || points > 100000)) throw new Error('Баллы: целое число от 1 до 100000, или пусто.');
-      if (!Number.isFinite(price) || price < 0 || price > 100000 || Math.round(price * 100) !== price * 100) throw new Error('Цена: от 0 до 100000, до двух знаков.');
-      const discounted = promo.enabled && promotionMatches(product, promo);
-      const stored = discounted ? Number((price * (1 - Number(promo.percent) / 100)).toFixed(2)) : price;
+      if (!isAdmin()) throw new Error(L('Недостаточно прав.', 'Not allowed.', 'İcazə yoxdur.'));
+      if (!product) throw new Error(L('Товар не найден. Обновите страницу.', 'Product not found. Reload the page.', 'Məhsul tapılmadı. Səhifəni yeniləyin.'));
+      if (!name) throw new Error(L('Введите название.', 'Enter a name.', 'Ad daxil edin.'));
+      if (points !== null && (!Number.isInteger(points) || points < 1 || points > 100000)) throw new Error(L('Баллы: целое число от 1 до 100000, или пусто.', 'Points: a whole number from 1 to 100000, or empty.', 'Bal: 1-dən 100000-ə qədər tam ədəd, və ya boş.'));
+      if (!Number.isFinite(price) || price < 0 || price > 100000 || Math.round(price * 100) !== Math.round(price * 100 * 1000) / 1000) throw new Error(L('Цена: от 0 до 100000, до двух знаков после точки.', 'Price: 0 to 100000, two decimals at most.', 'Qiymət: 0-dan 100000-ə qədər, iki onluq.'));
       button.disabled = true;
-      msg.textContent = S.lang === 'en' ? 'Saving…' : S.lang === 'az' ? 'Saxlanılır…' : 'Сохранение…';
-      const { data, error } = await _supabase.from('products').update({ price: stored, points_cost: points }).eq('id', id).select('id').maybeSingle();
+      msg.textContent = L('Сохранение…', 'Saving…', 'Saxlanılır…');
+      const textChanged = name !== product.name || description !== (product.description || '') || category !== product.category;
+      const draft = { ...product, name, description, category, active };
+      const discounted = promo.enabled && promotionMatches(draft, promo);
+      const stored = discounted ? Number((price * (1 - Number(promo.percent) / 100)).toFixed(2)) : Number(price.toFixed(2));
+      const payload = { name, description, category, price: stored, points_cost: points, active, stock: null, available: true };
+      if (textChanged) { payload.translations = {}; payload.source_lang = lang(); }
+      const previousImage = product.image_url || '';
+      if (file) {
+        await validateProductImage(file);
+        const uploaded = await uploadProductImage(file);
+        uploadedPath = uploaded.path;
+        payload.image_url = uploaded.url;
+      }
+      const { data, error } = await _supabase.from('products').update(payload).eq('id', id).select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang,points_cost').maybeSingle();
       if (error) throw error;
-      if (!data) throw new Error('Не сохранилось: нет прав или товар удалён.');
+      if (!data) throw new Error(L('Не сохранилось: нет прав или товар удалён.', 'Not saved: no rights or the product was deleted.', 'Saxlanılmadı: icazə yoxdur və ya məhsul silinib.'));
+      uploadedPath = null;
+      if (file) {
+        const oldPath = getProductStoragePath(previousImage);
+        if (oldPath && previousImage !== data.image_url) _supabase.storage.from(PRODUCT_BUCKET).remove([oldPath]).catch(() => {});
+      }
       if (discounted) promo.originalPrices[id] = price; else delete promo.originalPrices[id];
       if (promo.enabled) await persistPromotion();
-      Object.assign(product, { price: stored, points_cost: points });
-      rerenderCard(id);
-      toast(S.lang === 'en' ? 'Saved.' : S.lang === 'az' ? 'Saxlanıldı.' : 'Сохранено.');
+      Object.assign(product, data, { stock: null, available: true });
+      if (active) rerenderCard(id); else renderAll();
+      toast(L('Сохранено.', 'Saved.', 'Saxlanıldı.'));
+      if (textChanged) translateOne(product).then(done => {
+        if (!done) return;
+        return _supabase.from('products').select('translations').eq('id', id).maybeSingle().then(({ data: row }) => {
+          if (row) { product.translations = row.translations; rerenderCard(id); }
+        });
+      }).catch(err => console.warn('Product translation skipped:', err));
     } catch (error) {
-      msg.textContent = error?.message || 'Ошибка сохранения.';
+      if (uploadedPath) _supabase.storage.from(PRODUCT_BUCKET).remove([uploadedPath]).catch(() => {});
+      msg.textContent = error?.message || L('Ошибка сохранения.', 'Could not save.', 'Saxlamaq alınmadı.');
       button.disabled = false;
     }
   }
@@ -385,7 +433,7 @@
       console.error('Products load failed:', productResult.error);
       S.products = [];
       S.catalogError = S.lang === 'en' ? 'Could not load the catalog. Check connection and database policies.' : S.lang === 'az' ? 'Kataloqu yükləmək mümkün olmadı. Bağlantını və verilənlər bazası icazələrini yoxlayın.' : 'Не удалось загрузить каталог. Проверьте подключение и права доступа.';
-    } else S.products = Array.isArray(productResult.data) ? productResult.data : [];
+    } else S.products = (Array.isArray(productResult.data) ? productResult.data : []).map(p => ({ ...p, stock: null, available: true })); // stock is not tracked
     S.catalogReady = true;
     renderAll();
     renderPromotionTargetOptions();
@@ -409,11 +457,8 @@
 
   readForm = function stackdReadForm() {
     baseReadForm();
-    const input = $('#stackdStock');
-    const raw = input?.value.trim() ?? '';
-    if (raw !== '' && (!/^\d+$/.test(raw) || !Number.isSafeInteger(Number(raw)))) throw new Error(t('stockError'));
-    S.draft.stock = raw === '' ? null : Number(raw);
-    S.draft.available = S.draft.stock === null ? true : S.draft.stock > 0;
+    S.draft.stock = null; // stock is not tracked
+    S.draft.available = true;
     S.draft.active = $('#stackdActive')?.checked !== false;
     S.draft.featured = $('#stackdFeatured')?.checked === true;
     const pointsRaw = $('#stackdPointsCost')?.value.trim() ?? '';

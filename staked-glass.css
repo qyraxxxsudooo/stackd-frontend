@@ -889,3 +889,23 @@ html body .card .stp-inline input::-webkit-outer-spin-button,html body .card .st
   html body .card .stp-inline button{min-height:34px;font-size:13px}
   html body .card .stp-edit-btn{top:8px;right:8px;width:30px;height:30px}
 }
+
+/* Stock is not tracked any more: no stock field, hint or "N left" line. */
+html body .stackd-field:has(#stackdStock),html body #stackdStockHint,html body .card .stock-info{display:none!important}
+
+/* On-card product editor covers the whole card and scrolls inside it. */
+html body .card .stp-inline{top:6px;left:6px;right:6px;bottom:6px;overflow-y:auto;overscroll-behavior:contain;align-content:start;gap:9px;padding:12px;z-index:5}
+html body .card .stp-inline textarea,html body .card .stp-inline select{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.14));background:var(--bg,#111);color:var(--text,#fff);font:inherit;font-size:14px;resize:vertical}
+html body .card .stp-photo{position:relative;display:block;height:96px;border-radius:12px;overflow:hidden;cursor:pointer;background:#000}
+html body .card .stp-photo img{width:100%;height:100%;object-fit:cover;opacity:.75}
+html body .card .stp-photo span{position:absolute;inset:auto 8px 8px auto;padding:5px 10px;border-radius:999px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:600}
+html body .card .stp-photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+html body .card .stp-check{display:flex!important;align-items:center;gap:8px;font-size:13px!important;color:var(--text,#fff)!important}
+html body .card .stp-check input{width:18px;height:18px;padding:0;accent-color:var(--accent,#d9601c)}
+html body .card .stp-inline-actions{position:sticky;bottom:-12px;margin:0 -12px -12px;padding:10px 12px 12px;background:var(--surface,#1c1c1f)}
+html body .card:has(.stp-inline) .stp-edit-btn{display:none}
+/* While editing, the card shows only the editor and grows to fit it: no scrolling inside the card. */
+html body .card:has(.stp-inline)>:not(.stp-inline){display:none!important}
+html body .card .stp-inline{position:static!important;overflow:visible!important;margin:6px;box-shadow:none}
+html body .card .stp-inline-actions{position:static;margin:0;padding:0;background:none}
+html body .card .stp-photo{height:120px}
