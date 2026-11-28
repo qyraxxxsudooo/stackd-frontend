@@ -148,6 +148,61 @@
     } finally { S.products = original; }
   };
 
+  // Points: the pool and the per-person daily limit come from stackd-points.js as a 'stackd:points' event.
+  let pointsNow = null;
+  document.addEventListener('stackd:points', event => {
+    pointsNow = event.detail || null;
+    refreshPointsCards();
+  });
+  function pointsAvailable() {
+    if (!pointsNow || !pointsNow.loaded) return null;
+    let available = Math.max(0, Number(pointsNow.balance) || 0);
+    if (pointsNow.limit !== null && pointsNow.limit !== undefined) {
+      const used = Number(pointsNow.used) || 0;
+      available = Math.min(available, Math.max(0, Number(pointsNow.limit) - used));
+    }
+    return available;
+  }
+  function pointsShort(product) {
+    const cost = Number(product?.points_cost);
+    if (!cost) return false;
+    const available = pointsAvailable();
+    return available !== null && cost > available;
+  }
+  function pointsText(value) {
+    const n = Math.round(Number(value) || 0);
+    if (S.lang === 'en') return `${n.toLocaleString('en-US')} points`;
+    const grouped = n.toLocaleString('ru-RU').replace(/\u00a0/g, ' ');
+    if (S.lang === 'az') return `${grouped} bal`;
+    const d10 = n % 10, d100 = n % 100;
+    const word = d10 === 1 && d100 !== 11 ? 'балл' : (d10 >= 2 && d10 <= 4 && (d100 < 12 || d100 > 14)) ? 'балла' : 'баллов';
+    return `${grouped} ${word}`;
+  }
+  function pointsShortLabel() {
+    return S.lang === 'en' ? 'Not enough points' : S.lang === 'az' ? 'Bal çatmır' : 'Не хватает баллов';
+  }
+  // Re-draw one card in place: the rest of the catalog, typed values and the cart keep their state.
+  function rerenderCard(id) {
+    const product = S.products.find(x => String(x.id) === String(id));
+    const current = document.querySelector(`.card[data-id="${CSS.escape(String(id))}"]`);
+    if (!product || !current) return;
+    const holder = document.createElement('div');
+    holder.innerHTML = card(productText(product)).trim();
+    const fresh = holder.firstElementChild;
+    if (!fresh) return;
+    current.replaceWith(fresh);
+    decorateAdminInline([product]);
+  }
+  // Only cards whose state changed are re-drawn when the pool or the limit moves.
+  function refreshPointsCards() {
+    S.products.forEach(product => {
+      if (!product.points_cost) return;
+      const card = document.querySelector(`.card[data-id="${CSS.escape(String(product.id))}"]`);
+      if (!card) return;
+      if (card.classList.contains('is-points-short') !== pointsShort(product)) rerenderCard(product.id);
+    });
+  }
+
   // Admin only: points price and AZN price edited straight on each card, without opening the catalog.
   function decorateAdminInline(products) {
     if (!isAdmin()) return;
@@ -197,7 +252,8 @@
       if (!data) throw new Error('Не сохранилось: нет прав или товар удалён.');
       if (discounted) promo.originalPrices[id] = price; else delete promo.originalPrices[id];
       if (promo.enabled) await persistPromotion();
-      await load();
+      Object.assign(product, { price: stored, points_cost: points });
+      rerenderCard(id);
       toast(S.lang === 'en' ? 'Saved.' : S.lang === 'az' ? 'Saxlanıldı.' : 'Сохранено.');
     } catch (error) {
       msg.textContent = error?.message || 'Ошибка сохранения.';
@@ -279,7 +335,8 @@
     const image = imgSrc(p);
     const saleOriginal = Number(promo.originalPrices?.[String(p.id)]);
     const hasSale = promo.enabled && promotionMatches(p, promo) && Number.isFinite(saleOriginal) && saleOriginal > Number(p.price);
-    return `<article class="card ${available ? '' : 'is-out'}" data-id="${esc(p.id)}">
+    const short = pointsShort(p);
+    return `<article class="card ${available ? '' : 'is-out'}${short ? ' is-points-short' : ''}" data-id="${esc(p.id)}">
       ${p.featured ? `<span class="badge-popular">${t('featured')}</span>` : ''}
       ${hasSale ? `<span class="stackd-sale-badge"><b>${esc(promo.label || 'СКИДКА')}</b><strong>−${Number(promo.percent)}%</strong></span>` : ''}
       <button class="card-media" type="button" data-act="detail" aria-label="${esc(p.name || 'Товар')}">
@@ -290,13 +347,13 @@
         <span class="tag">${esc((({Burgers:{ru:'Бургеры',en:'Burgers',az:'Burgerlər'},Combos:{ru:'Комбо',en:'Combos',az:'Kombo'},Sides:{ru:'Закуски',en:'Sides',az:'Qəlyanaltılar'},Drinks:{ru:'Напитки',en:'Drinks',az:'İçkilər'},Desserts:{ru:'Десерты',en:'Desserts',az:'Desertlər'}})[p.category] || {})[S.lang] || p.category || '')}</span>
         <h3>${esc(p.name || 'Товар')}</h3>
         <p>${esc(p.description || '')}</p>
-        ${p.points_cost ? `<span class="stackd-points-price"><b>${Number(p.points_cost).toLocaleString('ru-RU')}</b> ${S.lang === 'en' ? 'pts from the shared pool' : S.lang === 'az' ? 'bal ümumi havuzdan' : 'балл. из общего запаса'}</span>` : ''}
+        ${p.points_cost ? `<span class="stp-cost">${esc(pointsText(p.points_cost))}</span>` : ''}
         ${stock !== null ? `<span class="stock-info ${stock < 5 ? 'stock-low' : ''}">${stock > 0 ? `${stock} ${S.lang === 'en' ? 'left' : S.lang === 'az' ? 'ədəd qalıb' : 'шт. осталось'}` : esc(t('outStock'))}</span>` : ''}
         <div class="card-foot">
           ${hasSale ? `<span class="stackd-price-stack"><del>${fmt(saleOriginal)}</del><strong>${fmt(p.price)}</strong></span>` : `<strong>${fmt(p.price)}</strong>`}
           <div class="stackd-card-actions">
             ${qty > 0 ? `<div class="stackd-card-qty" aria-label="${S.lang === 'en' ? 'Quantity' : S.lang === 'az' ? 'Miqdar' : 'Количество'}"><button type="button" data-act="dec" aria-label="−">−</button><span>${qty}</span><button type="button" data-act="inc" aria-label="+" ${stock !== null && qty >= stock ? 'disabled' : ''}>+</button></div>` : ''}
-            <button class="btn btn-primary sm" type="button" data-act="add" ${available && (stock === null || qty < stock) ? '' : 'disabled'}>${available ? (qty > 0 ? (S.lang === 'en' ? 'Add one' : S.lang === 'az' ? 'Birini əlavə et' : 'Ещё один') : tr('add_to_cart')) : t('outStock')}</button>
+            <button class="btn btn-primary sm" type="button" data-act="add" ${available && !short && (stock === null || qty < stock) ? '' : 'disabled'}>${short ? pointsShortLabel() : available ? (qty > 0 ? (S.lang === 'en' ? 'Add one' : S.lang === 'az' ? 'Birini əlavə et' : 'Ещё один') : tr('add_to_cart')) : t('outStock')}</button>
           </div>
         </div>
       </div>

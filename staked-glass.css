@@ -862,3 +862,11 @@ html body .chips-wrapper{padding-block:28px!important;margin-block:-28px!importa
 @media (min-width:721px){
   html body .chips-wrapper{overflow:visible!important;padding-block:0!important;margin-block:0!important}
 }
+
+/* Points label on a product card: plain text, never wraps mid-number. */
+html body .card .stp-cost{display:inline-block;margin-top:6px;font-size:13px;font-weight:650;color:var(--accent,#f0a060);white-space:nowrap}
+/* A points item the pool or the daily limit cannot cover: the card goes grey and its button says why. */
+html body .card.is-points-short{opacity:.6}
+html body .card.is-points-short .card-media img{filter:grayscale(1) brightness(.85)}
+html body .card.is-points-short .stp-cost{color:var(--muted,#9aa0a6)}
+html body .card.is-points-short .card-foot strong{color:var(--muted,#9aa0a6)}

@@ -105,6 +105,7 @@
   }
 
   function paint() {
+    document.dispatchEvent(new CustomEvent('stackd:points', { detail: { balance: state.balance, limit: state.limit, used: state.used, loaded: state.loaded } }));
     section.hidden = !state.loaded;
     renderStatic();
     animateTo(state.balance);
