@@ -408,7 +408,7 @@
         <span class="tag">${esc((({Burgers:{ru:'Бургеры',en:'Burgers',az:'Burgerlər'},Combos:{ru:'Комбо',en:'Combos',az:'Kombo'},Sides:{ru:'Закуски',en:'Sides',az:'Qəlyanaltılar'},Drinks:{ru:'Напитки',en:'Drinks',az:'İçkilər'},Desserts:{ru:'Десерты',en:'Desserts',az:'Desertlər'}})[p.category] || {})[S.lang] || p.category || '')}</span>
         <h3>${esc(p.name || 'Товар')}</h3>
         <p>${esc(p.description || '')}</p>
-        ${p.points_cost ? `<span class="stp-cost">${esc(pointsText(p.points_cost))}</span>` : ''}
+        <span class="stp-cost${p.points_cost ? '' : ' is-empty'}" ${p.points_cost ? '' : 'aria-hidden="true"'}>${p.points_cost ? esc(pointsText(p.points_cost)) : '&nbsp;'}</span>
         ${stock !== null ? `<span class="stock-info ${stock < 5 ? 'stock-low' : ''}">${stock > 0 ? `${stock} ${S.lang === 'en' ? 'left' : S.lang === 'az' ? 'ədəd qalıb' : 'шт. осталось'}` : esc(t('outStock'))}</span>` : ''}
         <div class="card-foot">
           ${hasSale ? `<span class="stackd-price-stack"><del>${fmt(saleOriginal)}</del><strong>${fmt(p.price)}</strong></span>` : `<strong>${fmt(p.price)}</strong>`}

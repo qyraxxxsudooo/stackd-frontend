@@ -909,3 +909,13 @@ html body .card:has(.stp-inline)>:not(.stp-inline){display:none!important}
 html body .card .stp-inline{position:static!important;overflow:visible!important;margin:6px;box-shadow:none}
 html body .card .stp-inline-actions{position:static;margin:0;padding:0;background:none}
 html body .card .stp-photo{height:120px}
+
+/* Equal cards: no description, title held to two lines, the points slot always takes the same space. */
+html body .card .card-body>p{display:none!important}
+html body .card .card-body h3{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.5em;line-height:1.25;margin-bottom:0}
+html body .card .stp-cost{display:inline-flex;align-items:center;align-self:flex-start;width:max-content;margin:10px 0 6px;padding:5px 12px;border-radius:999px;background:color-mix(in srgb,var(--accent,#e0651e) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent,#e0651e) 45%,transparent);color:var(--accent,#f07a35);font-size:15px;font-weight:800;line-height:1.2;white-space:nowrap}
+html body .card .stp-cost.is-empty{visibility:hidden}
+html body .card.is-points-short .stp-cost{background:transparent;border-color:var(--line,rgba(255,255,255,.15));color:var(--muted,#9aa0a6)}
+html body .card .card-body h3{height:2.5em;min-height:0}
+html body .card .card-foot>strong,html body .card .stackd-price-stack{white-space:nowrap;min-width:0}
+@media (max-width:520px){html body .card .card-foot{flex-wrap:nowrap!important;gap:8px}html body .card .card-foot>strong{font-size:clamp(14px,4.2vw,17px)}html body .card .stp-cost{font-size:13px;padding:4px 10px}}
