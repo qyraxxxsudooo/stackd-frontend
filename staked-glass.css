@@ -919,3 +919,7 @@ html body .card.is-points-short .stp-cost{background:transparent;border-color:va
 html body .card .card-body h3{height:2.5em;min-height:0}
 html body .card .card-foot>strong,html body .card .stackd-price-stack{white-space:nowrap;min-width:0}
 @media (max-width:520px){html body .card .card-foot{flex-wrap:nowrap!important;gap:8px}html body .card .card-foot>strong{font-size:clamp(14px,4.2vw,17px)}html body .card .stp-cost{font-size:13px;padding:4px 10px}}
+html body .detail .stp-cost{display:inline-flex;align-items:center;width:max-content;margin:8px 0 4px;padding:6px 14px;border-radius:999px;background:color-mix(in srgb,var(--accent,#e0651e) 18%,transparent);border:1px solid color-mix(in srgb,var(--accent,#e0651e) 45%,transparent);color:var(--accent,#f07a35);font-size:16px;font-weight:800;white-space:nowrap}
+html body .detail.is-points-short .stp-cost{background:transparent;border-color:var(--line,rgba(255,255,255,.15));color:var(--muted,#9aa0a6)}
+html body .detail.is-points-short img{filter:grayscale(1) brightness(.85)}
+html body .detail .stp-cost{margin-left:20px;align-self:flex-start}

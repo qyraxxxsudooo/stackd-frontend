@@ -384,10 +384,44 @@
   openDetail = function stackdOpenDetail(id) {
     const original = S.products;
     S.products = original.map(p => productText(p));
-    try { return baseOpenDetail(id); }
+    try { baseOpenDetail(id); }
     finally { S.products = original; }
+    decorateDetailPoints(id);
   };
   A.detail = openDetail;
+  // The product window shows the points price and refuses the item when points run short, like the card.
+  function decorateDetailPoints(id) {
+    const product = S.products.find(x => String(x.id) === String(id));
+    const box = document.querySelector('#detailBody .detail');
+    if (!product || !box || !product.points_cost) return;
+    const foot = box.querySelector('.card-foot');
+    const pill = document.createElement('span');
+    pill.className = 'stp-cost stp-cost-detail';
+    pill.textContent = pointsText(product.points_cost);
+    foot?.before(pill);
+    if (pointsShort(product, 1)) {
+      box.classList.add('is-points-short');
+      const button = box.querySelector('[data-act="add"]');
+      if (button) { button.disabled = true; button.textContent = pointsShortLabel(); }
+    }
+  }
+  // Points already held in the cart count against what is left.
+  function cartPoints(exceptId) {
+    return (S.cart || []).reduce((sum, line) => {
+      if (exceptId !== undefined && String(line.id) === String(exceptId)) return sum;
+      const product = S.products.find(x => String(x.id) === String(line.id));
+      return sum + (Number(product?.points_cost) || 0) * (Number(line.qty) || 0);
+    }, 0);
+  }
+  function blockedByPoints(id, extraQty) {
+    const product = S.products.find(x => String(x.id) === String(id));
+    if (!product?.points_cost) return false;
+    const available = pointsAvailable();
+    if (available === null) return false;
+    const inCart = (S.cart || []).find(line => String(line.id) === String(id))?.qty || 0;
+    const need = cartPoints(id) + Number(product.points_cost) * (Number(inCart) + extraQty);
+    return need > available;
+  }
 
   card = function stackdProductCard(p) {
     const qty = quantity(p.id);
@@ -1453,6 +1487,15 @@
     setQty(id, 1);
     requestAnimationFrame(pulseCart);
   };
+  // Installed after the add action above, so nothing overrides the points check.
+  ['add', 'inc'].forEach(action => {
+    const base = A[action];
+    if (typeof base !== 'function') return;
+    A[action] = function stackdPointsGuard(id, ...rest) {
+      if (blockedByPoints(id, 1)) { toast(L('Не хватает баллов в общем запасе для этого товара.', 'Not enough points left for this item.', 'Bu məhsul üçün bal çatmır.')); return; }
+      return base.call(this, id, ...rest);
+    };
+  });
 
   const originalCheckoutAction = A.checkout;
   A.checkout = async (...args) => {
