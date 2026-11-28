@@ -103,13 +103,13 @@ html.stacked-dark #stackedSplash{--sp-bg:#141311}
 html[data-motion=off] #stackedSplash{display:none}
 @media (min-width:900px) and (min-height:700px){#stackedSplash{--L:150px}}
 #stackedSplash .sp-bg{position:absolute;inset:0;overflow:hidden;background:var(--sp-bg);will-change:transform}
-#stackedSplash .sp-layer{position:absolute;left:50%;top:var(--cy);width:var(--L);height:var(--L);margin:calc(var(--L) / -2) 0 0 calc(var(--L) / -2);border-radius:calc(var(--L) * .28);transform:scale(.9);opacity:0;will-change:transform;animation:spGrow .9s cubic-bezier(.77,0,.175,1) both}
+#stackedSplash .sp-layer{position:absolute;left:50%;top:var(--cy);width:300vmax;height:300vmax;margin:-150vmax 0 0 -150vmax;clip-path:inset(calc(150vmax - var(--L) / 2) round calc(var(--L) * .28));opacity:0;animation:spGrow .9s cubic-bezier(.77,0,.175,1) both}
 #stackedSplash .sp-l1{background:#f2b533;animation-delay:1.45s}
 #stackedSplash .sp-l2{background:#d9381e;animation-delay:1.7s}
 #stackedSplash .sp-l3{background:var(--sp-or);animation-delay:1.95s}
 #stackedSplash .sp-logo{position:absolute;left:50%;top:var(--cy);width:var(--L);height:var(--L);margin:calc(var(--L) / -2) 0 0 calc(var(--L) / -2);overflow:visible}
 #stackedSplash .sp-logo *{transform-box:fill-box}
-#stackedSplash .tile{transform-origin:50% 50%;transform:scale(.4);opacity:0;filter:drop-shadow(0 1px 1.6px rgba(80,25,0,.28));animation:spTile .6s cubic-bezier(.34,1.56,.64,1) .95s both}
+#stackedSplash .tile{transform-origin:50% 50%;transform:scale(1.12);opacity:0;filter:drop-shadow(0 1px 1.6px rgba(80,25,0,.28));animation:spTile .45s cubic-bezier(.23,1,.32,1) .95s both}
 #stackedSplash .ln{transform-origin:50% 50%;transform:scaleX(0);animation:spLine .5s cubic-bezier(.23,1,.32,1) both}
 #stackedSplash .o .ln1{animation-delay:.1s}
 #stackedSplash .o .ln2{animation-delay:.24s}
@@ -136,10 +136,10 @@ html[data-motion=off] #stackedSplash{display:none}
 #stackedSplash.is-leaving .sp-bg{transform:translateY(-101%);transition:transform .85s cubic-bezier(.77,0,.175,1) .3s}
 @keyframes spLine{to{transform:none}}
 @keyframes spDome{0%{opacity:0;transform:translateY(-14px);animation-timing-function:cubic-bezier(.55,0,1,.45)}30%{opacity:1}62%{opacity:1;transform:translateY(0) scale(1.08,.86);animation-timing-function:cubic-bezier(.23,1,.32,1)}82%{opacity:1;transform:scale(.97,1.04)}100%{opacity:1;transform:none}}
-@keyframes spTile{0%{opacity:0;transform:scale(.4)}30%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes spTile{0%{opacity:0;transform:scale(1.12)}40%{opacity:1}100%{opacity:1;transform:none}}
 @keyframes spHide{to{opacity:0}}
 @keyframes spShow{to{opacity:1}}
-@keyframes spGrow{0%{opacity:0;transform:scale(.9)}3%{opacity:1}100%{opacity:1;transform:scale(40)}}
+@keyframes spGrow{0%{opacity:0;clip-path:inset(calc(150vmax - var(--L) / 2) round calc(var(--L) * .28))}1%{opacity:1}100%{opacity:1;clip-path:inset(0 round 84vmax)}}
 @keyframes spSteam{0%{opacity:0;transform:translateY(2px)}35%{opacity:.85}100%{opacity:0;transform:translateY(-5px)}}
 @keyframes spRise{to{transform:none}}
 @keyframes spFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
