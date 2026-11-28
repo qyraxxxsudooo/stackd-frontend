@@ -855,3 +855,6 @@ html body .card .stp-inline label{display:grid;gap:3px;font-size:11px;color:var(
 html body .card .stp-inline input{width:88px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:14px}
 html body .card .stp-inline button{margin-left:auto}
 html body .card .stp-inline-msg{flex-basis:100%;font-size:12px;color:var(--muted,#9aa0a6)}
+
+/* The category scroller clips its overflow; a little room around the capsule keeps its glass shadow round instead of square. */
+html body .chips-wrapper{padding-block:28px!important;margin-block:-28px!important}
