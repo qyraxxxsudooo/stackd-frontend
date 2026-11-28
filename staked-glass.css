@@ -964,3 +964,10 @@ html body .settings-panel .settings-sec{border:0!important;background:color-mix(
 html body #settingsPanel #profileThemeSeg{background:color-mix(in srgb,var(--text) 7%,transparent)!important;border:0!important}
 html body #settingsPanel #profileThemeSeg #themeSlider{transition:transform .7s cubic-bezier(.22,1,.36,1),width .7s cubic-bezier(.22,1,.36,1)!important}
 @media (prefers-reduced-motion:reduce){html body .lang-dropdown.active,html body .lang-dropdown.active button{animation:none!important}}
+
+/* Language menu highlight: a single pill that slides, the buttons themselves stay transparent. */
+html body .lang-dropdown{position:absolute}
+html body .lang-dropdown .st-lang-slider{position:absolute;left:0;top:0;border-radius:9px;background:color-mix(in srgb,var(--accent) 16%,transparent);pointer-events:none;opacity:0;transition:transform .55s cubic-bezier(.22,1,.36,1),width .55s cubic-bezier(.22,1,.36,1),height .55s cubic-bezier(.22,1,.36,1),opacity .3s ease}
+html body .lang-dropdown button{position:relative;z-index:1;background:transparent!important}
+html body .lang-dropdown button:hover{background:transparent!important}
+html body .lang-dropdown button[aria-pressed=true]{background:transparent!important;color:var(--accent)!important}

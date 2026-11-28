@@ -455,3 +455,29 @@
   window.addEventListener('scroll', hideContextMenu, { passive: true, capture: true });
 
 })();
+/* Language menu: one highlight glides between the words, like the category capsule. */
+(function langSlider() {
+  const menu = document.getElementById('langDropdown');
+  if (!menu) return;
+  const slider = document.createElement('span');
+  slider.className = 'st-lang-slider';
+  slider.setAttribute('aria-hidden', 'true');
+  menu.prepend(slider);
+  const buttons = () => [...menu.querySelectorAll('button[data-lang]')];
+  const moveTo = (button, animate) => {
+    if (!button) { slider.style.opacity = '0'; return; }
+    if (!animate) slider.style.transition = 'none';
+    slider.style.opacity = '1';
+    slider.style.height = button.offsetHeight + 'px';
+    slider.style.width = button.offsetWidth + 'px';
+    slider.style.transform = 'translate(' + button.offsetLeft + 'px,' + button.offsetTop + 'px)';
+    if (!animate) { void slider.offsetWidth; slider.style.transition = ''; }
+  };
+  const selected = () => buttons().find(b => b.getAttribute('aria-pressed') === 'true');
+  const sync = () => moveTo(selected(), false);
+  menu.addEventListener('pointerover', (e) => { const b = e.target.closest('button[data-lang]'); if (b) moveTo(b, true); });
+  menu.addEventListener('pointerleave', () => moveTo(selected(), true));
+  menu.addEventListener('focusin', (e) => { const b = e.target.closest('button[data-lang]'); if (b) moveTo(b, true); });
+  new MutationObserver(() => { if (menu.classList.contains('active')) requestAnimationFrame(sync); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
+  menu.addEventListener('click', () => requestAnimationFrame(() => moveTo(selected(), true)));
+})();
