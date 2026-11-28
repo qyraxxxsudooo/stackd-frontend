@@ -849,12 +849,22 @@ html body .stackd-points-price b{font-variant-numeric:tabular-nums}
 @media (max-width:720px){html body .stp-hero{margin-top:12px;padding:40px 16px 32px;border-radius:24px}html body .stp-steps{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){html body .stp-value.is-bump{animation:none}}
 
-/* Admin inline editor on each product card: points and AZN price */
-html body .card .stp-inline{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin-top:12px;padding-top:12px;border-top:1px dashed rgba(255,255,255,.16)}
-html body .card .stp-inline label{display:grid;gap:3px;font-size:11px;color:var(--muted,#9aa0a6)}
-html body .card .stp-inline input{width:88px;padding:7px 9px;border-radius:9px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.35);color:inherit;font:inherit;font-size:14px}
-html body .card .stp-inline button{margin-left:auto}
-html body .card .stp-inline-msg{flex-basis:100%;font-size:12px;color:var(--muted,#9aa0a6)}
+/* Admin: a small pencil on each card opens a compact price and points editor over the card. */
+html body .card{position:relative}
+html body .card .stp-edit-btn{position:absolute;top:12px;right:12px;z-index:3;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(15,15,18,.72);color:#fff;cursor:pointer;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+html body .card .stp-edit-btn svg{width:16px;height:16px}
+html body .card .stp-edit-btn:hover{background:rgba(15,15,18,.9)}
+html body .card .stp-inline{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;display:grid;gap:10px;padding:12px;border-radius:16px;background:var(--surface,#1c1c1f);border:1px solid var(--line,rgba(255,255,255,.12));box-shadow:0 12px 32px rgba(0,0,0,.35)}
+html body .card .stp-inline[hidden]{display:none!important}
+html body .card .stp-inline-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body .card .stp-inline label{display:grid;gap:4px;font-size:12px;color:var(--muted,#9aa0a6)}
+html body .card .stp-inline input{width:100%;min-width:0;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid var(--line,rgba(255,255,255,.14));background:var(--bg,#111);color:var(--text,#fff);font:inherit;font-size:15px}
+html body .card .stp-inline button{min-height:38px;border-radius:999px;font:inherit;font-weight:650;font-size:14px;cursor:pointer}
+html body .card .stp-inline-cancel{background:transparent;color:var(--text,#fff);border:1px solid var(--line,rgba(255,255,255,.16))}
+html body .card .stp-inline-save{background:var(--accent,#d9601c);color:#fff;border:0}
+html body .card .stp-inline-save:disabled{opacity:.6}
+html body .card .stp-inline-msg{font-size:12px;color:var(--muted,#9aa0a6)}
+html body .card .stp-inline-msg:empty{display:none}
 
 /* Phones scroll the category row sideways, so it clips; give the glass shadow room there. */
 html body .chips-wrapper{padding-block:28px!important;margin-block:-28px!important}
@@ -870,3 +880,12 @@ html body .card.is-points-short{opacity:.6}
 html body .card.is-points-short .card-media img{filter:grayscale(1) brightness(.85)}
 html body .card.is-points-short .stp-cost{color:var(--muted,#9aa0a6)}
 html body .card.is-points-short .card-foot strong{color:var(--muted,#9aa0a6)}
+html body .card .stp-inline input{-moz-appearance:textfield;appearance:textfield}
+html body .card .stp-inline input::-webkit-outer-spin-button,html body .card .stp-inline input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+@media (max-width:520px){
+  html body .card .stp-inline{left:6px;right:6px;bottom:6px;padding:9px;gap:8px;border-radius:14px}
+  html body .card .stp-inline-row{gap:6px}
+  html body .card .stp-inline input{padding:8px 7px;font-size:14px}
+  html body .card .stp-inline button{min-height:34px;font-size:13px}
+  html body .card .stp-edit-btn{top:8px;right:8px;width:30px;height:30px}
+}

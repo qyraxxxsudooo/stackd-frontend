@@ -211,17 +211,30 @@
     document.querySelectorAll('.card[data-id]').forEach(card => {
       const id = String(card.dataset.id);
       const p = byId.get(id);
-      const body = card.querySelector('.card-body');
-      if (!p || !body || body.querySelector('.stp-inline')) return;
+      if (!p || card.querySelector('.stp-edit-btn')) return;
       const original = Number(promo.originalPrices?.[id]);
       const price = Number.isFinite(original) && original > 0 ? original : Number(p.price);
+      const L = (ru, en, az) => S.lang === 'en' ? en : S.lang === 'az' ? az : ru;
+      const open = document.createElement('button');
+      open.type = 'button';
+      open.className = 'stp-edit-btn';
+      open.setAttribute('aria-label', L('Изменить цену и баллы', 'Edit price and points', 'Qiyməti və balı dəyiş'));
+      open.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
       const form = document.createElement('form');
       form.className = 'stp-inline';
       form.dataset.id = id;
-      form.innerHTML = `<label>${S.lang === 'en' ? 'Points' : S.lang === 'az' ? 'Bal' : 'Баллы'}<input name="points" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${p.points_cost ?? ''}" placeholder="—"></label>` +
-        `<label>AZN<input name="price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="${price.toFixed(2)}"></label>` +
-        `<button type="submit" class="btn btn-primary sm">${S.lang === 'en' ? 'Save' : S.lang === 'az' ? 'Saxla' : 'Сохранить'}</button><small class="stp-inline-msg" aria-live="polite"></small>`;
-      body.append(form);
+      form.hidden = true;
+      form.innerHTML = `<div class="stp-inline-row"><label>${L('Баллы', 'Points', 'Bal')}<input name="points" type="number" min="1" max="100000" step="1" inputmode="numeric" value="${p.points_cost ?? ''}" placeholder="${L('нет', 'none', 'yox')}"></label>` +
+        `<label>AZN<input name="price" type="number" min="0" max="100000" step="0.01" inputmode="decimal" value="${price.toFixed(2)}"></label></div>` +
+        `<div class="stp-inline-row"><button type="button" class="stp-inline-cancel">${L('Отмена', 'Cancel', 'Ləğv et')}</button><button type="submit" class="stp-inline-save">${L('Сохранить', 'Save', 'Saxla')}</button></div><small class="stp-inline-msg" aria-live="polite"></small>`;
+      open.addEventListener('click', event => {
+        event.stopPropagation();
+        form.hidden = !form.hidden;
+        if (!form.hidden) form.elements.points.focus();
+      });
+      form.querySelector('.stp-inline-cancel').addEventListener('click', () => { form.hidden = true; });
+      form.addEventListener('click', event => event.stopPropagation());
+      card.append(open, form);
     });
   }
   document.addEventListener('submit', event => {
@@ -232,7 +245,7 @@
   });
   async function saveInline(form) {
     const msg = form.querySelector('.stp-inline-msg');
-    const button = form.querySelector('button');
+    const button = form.querySelector('.stp-inline-save');
     const id = form.dataset.id;
     const product = S.products.find(x => String(x.id) === id);
     const pointsRaw = form.elements.points.value.trim();
