@@ -1,43 +1,117 @@
-/* Shared points pool: header counter with realtime updates, per-person daily usage, admin control. */
+/* Shared points pool: a centred hero block with a live count-up, an explanation and an admin panel.
+   Replaces the showcase slider on the home page and the small header counter. */
 (function stackdPoints() {
   'use strict';
 
   const TABLE = 'stackd_points_pool';
-  const host = document.querySelector('header.nav');
-  if (!host || typeof _supabase === 'undefined') return;
+  const main = document.getElementById('top');
+  if (!main || typeof _supabase === 'undefined') return;
 
-  const state = { balance: 0, limit: null, used: null, loaded: false };
+  const showcase = main.querySelector('.showcase');
+  if (showcase) showcase.style.display = 'none';
+
+  const state = { balance: 0, limit: null, used: null, loaded: false, shown: 0, raf: 0 };
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const tl = (ru, en, az) => (S.lang === 'en' ? en : S.lang === 'az' ? az : ru);
-  const fmtN = n => Number(n || 0).toLocaleString(S.lang === 'en' ? 'en-US' : S.lang === 'az' ? 'az-AZ' : 'ru-RU');
-  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtN = n => Math.round(Number(n) || 0).toLocaleString(S.lang === 'en' ? 'en-US' : S.lang === 'az' ? 'az-AZ' : 'ru-RU');
+  const isAdminUser = () => typeof isAdmin === 'function' && isAdmin();
 
-  const pill = document.createElement('div');
-  pill.id = 'stackdPoints';
-  pill.className = 'stackd-points';
-  pill.hidden = true;
-  pill.innerHTML = `<button type="button" class="stackd-points-btn" aria-haspopup="dialog" aria-expanded="false">
-      <span class="stackd-points-label"></span>
-      <strong id="stackdPointsValue">0</strong>
-      <small id="stackdPointsMe" hidden></small>
-    </button>
-    <div class="stackd-points-panel glass" role="dialog" hidden></div>`;
-  host.insertBefore(pill, document.getElementById('userProfile') || null);
+  const section = document.createElement('section');
+  section.id = 'stackdPointsHero';
+  section.className = 'stp-hero';
+  section.setAttribute('aria-labelledby', 'stpEyebrow');
+  section.hidden = true;
+  section.innerHTML = `
+    <div class="stp-glow" aria-hidden="true"></div>
+    <p class="stp-eyebrow" id="stpEyebrow"></p>
+    <div class="stp-figure">
+      <strong class="stp-value" id="stpValue" aria-live="polite">0</strong>
+      <span class="stp-unit" id="stpUnit"></span>
+    </div>
+    <p class="stp-lead" id="stpLead"></p>
+    <ol class="stp-steps" id="stpSteps"></ol>
+    <p class="stp-limit" id="stpLimit" hidden></p>
+    <p class="stp-empty" id="stpEmpty" hidden></p>
+    <div class="stp-admin" id="stpAdmin" hidden>
+      <button type="button" class="btn btn-ghost sm" data-stp="open" aria-expanded="false"></button>
+      <div class="stp-panel" id="stpPanel" hidden></div>
+    </div>`;
+  main.insertBefore(section, showcase || main.firstChild);
 
-  const toggleBtn = pill.querySelector('.stackd-points-btn');
-  const panel = pill.querySelector('.stackd-points-panel');
+  const $$ = sel => section.querySelector(sel);
+
+  function renderStatic() {
+    $$('#stpEyebrow').textContent = tl('Общий балл STAKED', 'STAKED shared points', 'STAKED ümumi balı');
+    $$('#stpUnit').textContent = tl('баллов', 'points', 'bal');
+    $$('#stpLead').textContent = tl(
+      'Баллы общие для всех гостей. Товар с отметкой в баллах вы оплачиваете деньгами как обычно, а баллы списываются из общего запаса.',
+      'Points are shared by all guests. You still pay for a points item in money as usual, and the points come out of the shared pool.',
+      'Ballar bütün qonaqlar üçün ümumidir. Ballı məhsulu adi kimi pulla ödəyirsiniz, ballar isə ümumi havuzdan çıxılır.'
+    );
+    $$('#stpSteps').innerHTML = [
+      tl('Выберите товар с отметкой в баллах', 'Pick an item marked with points', 'Ballı işarəsi olan məhsulu seçin'),
+      tl('Оплатите заказ балансом в AZN', 'Pay for the order from your AZN balance', 'Sifarişi AZN balansınızla ödəyin'),
+      tl('Баллы спишутся из общего запаса', 'The points are taken from the shared pool', 'Ballar ümumi havuzdan çıxılacaq'),
+    ].map((text, i) => `<li><span class="stp-num">${i + 1}</span><span>${text}</span></li>`).join('');
+    $$('#stpAdmin [data-stp="open"]').textContent = tl('Настроить запас и лимит', 'Set the pool and the limit', 'Havuzu və limiti tənzimləyin');
+    $$('#stpEmpty').textContent = tl('Запас пока пуст. Баллы появятся скоро.', 'The pool is empty for now. Points will show up soon.', 'Hazırda havuz boşdur. Ballar tezliklə görünəcək.');
+  }
+
+  function renderLimit() {
+    const el = $$('#stpLimit');
+    if (state.limit === null) {
+      el.textContent = tl('Лимита нет: баллы доступны без ограничения на человека.', 'No limit: points are not capped per person.', 'Limit yoxdur: ballar adama görə məhdudlaşdırılmır.');
+    } else {
+      const base = tl(
+        `Лимит: до ${fmtN(state.limit)} баллов в день на человека (день по времени Баку).`,
+        `Limit: up to ${fmtN(state.limit)} points per person per day (Baku time).`,
+        `Limit: adam üçün gündə ${fmtN(state.limit)} ballacan (Bakı vaxtı ilə).`
+      );
+      const mine = state.used !== null
+        ? ' ' + tl(`Сегодня вы использовали ${fmtN(state.used)}.`, `You used ${fmtN(state.used)} today.`, `Bu gün istifadə etdiniz: ${fmtN(state.used)}.`)
+        : '';
+      el.textContent = base + mine;
+    }
+    el.hidden = false;
+  }
+
+  function animateTo(target) {
+    cancelAnimationFrame(state.raf);
+    const from = state.shown;
+    const value = Math.max(0, Math.round(Number(target) || 0));
+    const valueEl = $$('#stpValue');
+    if (reduceMotion || from === value) {
+      state.shown = value;
+      valueEl.textContent = fmtN(value);
+      return;
+    }
+    const start = performance.now(), dur = 900;
+    valueEl.classList.add('is-counting');
+    const step = now => {
+      const k = Math.min(1, (now - start) / dur);
+      const eased = 1 - Math.pow(1 - k, 3);
+      state.shown = Math.round(from + (value - from) * eased);
+      valueEl.textContent = fmtN(state.shown);
+      if (k < 1) state.raf = requestAnimationFrame(step);
+      else {
+        state.shown = value;
+        valueEl.classList.remove('is-counting');
+        valueEl.classList.remove('is-bump');
+        void valueEl.offsetWidth;
+        valueEl.classList.add('is-bump');
+      }
+    };
+    state.raf = requestAnimationFrame(step);
+  }
 
   function paint() {
-    const admin = typeof isAdmin === 'function' && isAdmin();
-    pill.hidden = !state.loaded || (state.balance <= 0 && !admin);
-    pill.querySelector('.stackd-points-label').textContent = tl('Общий балл', 'Shared points', 'Ümumi bal');
-    pill.querySelector('#stackdPointsValue').textContent = fmtN(state.balance);
-    pill.classList.toggle('is-empty', state.balance <= 0);
-    const me = pill.querySelector('#stackdPointsMe');
-    const showMe = state.limit !== null && state.used !== null;
-    me.hidden = !showMe;
-    me.textContent = showMe ? tl(`сегодня ${fmtN(state.used)} из ${fmtN(state.limit)}`, `today ${fmtN(state.used)} of ${fmtN(state.limit)}`, `bu gün ${fmtN(state.used)} / ${fmtN(state.limit)}`) : '';
-    toggleBtn.disabled = !admin;
-    toggleBtn.title = admin ? tl('Настроить общий балл', 'Configure shared points', 'Ümumi balı tənzimləyin') : '';
+    section.hidden = !state.loaded;
+    renderStatic();
+    animateTo(state.balance);
+    $$('#stpEmpty').hidden = !(state.loaded && state.balance <= 0);
+    renderLimit();
+    const admin = isAdminUser();
+    $$('#stpAdmin').hidden = !admin;
   }
 
   function applyPool(row) {
@@ -72,35 +146,38 @@
     } catch (error) { console.error('Points realtime failed:', error); }
   }
 
+  const panel = $$('#stpPanel');
+  const openBtn = $$('#stpAdmin [data-stp="open"]');
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
   function closePanel() {
     panel.hidden = true;
-    toggleBtn.setAttribute('aria-expanded', 'false');
+    openBtn.setAttribute('aria-expanded', 'false');
   }
 
   function openPanel() {
     panel.innerHTML = `
-      <h4>${tl('Общий балл', 'Shared points', 'Ümumi bal')}</h4>
       <label>${tl('Сейчас в запасе', 'In the pool now', 'Havuzda indi')}
-        <input id="stackdPoolBalance" type="number" min="0" step="1" inputmode="numeric" value="${esc(state.balance)}"></label>
+        <input id="stpBalance" type="number" min="0" step="1" inputmode="numeric" value="${esc(state.balance)}"></label>
       <label>${tl('Лимит на человека в день', 'Daily limit per person', 'Hər adam üçün gündəlik limit')}
-        <input id="stackdPoolLimit" type="number" min="1" step="1" inputmode="numeric" value="${esc(state.limit ?? '')}" placeholder="${tl('без лимита', 'no limit', 'limit yoxdur')}"></label>
-      <p class="stackd-points-hint">${tl('Пустой лимит значит без ограничения. Изменения видны всем сразу.', 'An empty limit means no cap. Changes show for everyone at once.', 'Limit boş olsa məhdudiyyət yoxdur. Dəyişikliklər hamıya dərhal görünür.')}</p>
-      <div class="stackd-points-actions">
-        <button type="button" class="btn btn-ghost sm" data-pp="close">${tl('Закрыть', 'Close', 'Bağla')}</button>
-        <button type="button" class="btn btn-primary sm" data-pp="save">${tl('Сохранить', 'Save', 'Saxla')}</button>
+        <input id="stpLimitInput" type="number" min="1" step="1" inputmode="numeric" value="${esc(state.limit ?? '')}" placeholder="${tl('без лимита', 'no limit', 'limit yoxdur')}"></label>
+      <p class="stp-note">${tl('Пустой лимит значит без ограничения. Изменения видны всем сразу.', 'An empty limit means no cap. Changes show for everyone at once.', 'Limit boş olsa məhdudiyyət yoxdur. Dəyişikliklər hamıya dərhal görünür.')}</p>
+      <div class="stp-actions">
+        <button type="button" class="btn btn-ghost sm" data-stp="close">${tl('Закрыть', 'Close', 'Bağla')}</button>
+        <button type="button" class="btn btn-primary sm" data-stp="save">${tl('Сохранить', 'Save', 'Saxla')}</button>
       </div>
-      <small class="stackd-points-msg" aria-live="polite"></small>`;
+      <small class="stp-msg" aria-live="polite"></small>`;
     panel.hidden = false;
-    toggleBtn.setAttribute('aria-expanded', 'true');
-    panel.querySelector('#stackdPoolBalance')?.focus();
+    openBtn.setAttribute('aria-expanded', 'true');
+    panel.querySelector('#stpBalance')?.focus();
   }
 
   async function savePanel() {
-    const msg = panel.querySelector('.stackd-points-msg');
-    const balRaw = panel.querySelector('#stackdPoolBalance').value.trim();
-    const limRaw = panel.querySelector('#stackdPoolLimit').value.trim();
+    const msg = panel.querySelector('.stp-msg');
+    const balRaw = panel.querySelector('#stpBalance').value.trim();
+    const limRaw = panel.querySelector('#stpLimitInput').value.trim();
     if (!/^\d+$/.test(balRaw) || Number(balRaw) > 2000000000) { msg.textContent = tl('Введите целое число, 0 или больше.', 'Enter a whole number, 0 or more.', '0 və ya böyük tam ədəd yazın.'); return; }
-    if (limRaw !== '' && (!/^\d+$/.test(limRaw) || Number(limRaw) < 1 || Number(limRaw) > 2000000000)) { msg.textContent = tl('Лимит — целое число от 1, или оставьте пустым.', 'The limit is a whole number from 1, or leave it empty.', 'Limit 1-dən başlayan tam ədəd olmalıdır, ya boş qoyun.'); return; }
+    if (limRaw !== '' && (!/^\d+$/.test(limRaw) || Number(limRaw) < 1 || Number(limRaw) > 2000000000)) { msg.textContent = tl('Лимит: целое число от 1, или оставьте пустым.', 'The limit is a whole number from 1, or leave it empty.', 'Limit 1-dən başlayan tam ədəd olmalıdır, ya boş qoyun.'); return; }
     const payload = { p_balance: Number(balRaw), p_daily_limit: limRaw === '' ? null : Number(limRaw) };
     const { error } = await _supabase.rpc('stackd_admin_set_points', payload);
     if (error) { msg.textContent = error.message || tl('Не удалось сохранить.', 'Could not save.', 'Saxlamaq olmadı.'); return; }
@@ -108,15 +185,14 @@
     msg.textContent = tl('Сохранено.', 'Saved.', 'Saxlanıldı.');
   }
 
-  toggleBtn.addEventListener('click', () => (panel.hidden ? openPanel() : closePanel()));
+  openBtn.addEventListener('click', () => (panel.hidden ? openPanel() : closePanel()));
   panel.addEventListener('click', event => {
-    const act = event.target.closest('[data-pp]')?.dataset.pp;
+    const act = event.target.closest('[data-stp]')?.dataset.stp;
     if (act === 'close') closePanel();
     if (act === 'save') savePanel();
   });
-  document.addEventListener('click', event => { if (!pill.contains(event.target)) closePanel(); });
   document.addEventListener('keydown', event => { if (event.key === 'Escape') closePanel(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { loadPool(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadPool(); });
   _supabase.auth.onAuthStateChange(() => { loadMe(); });
   document.addEventListener('staked:lang', paint);
 
