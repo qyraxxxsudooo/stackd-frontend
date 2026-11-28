@@ -923,3 +923,7 @@ html body .detail .stp-cost{display:inline-flex;align-items:center;width:max-con
 html body .detail.is-points-short .stp-cost{background:transparent;border-color:var(--line,rgba(255,255,255,.15));color:var(--muted,#9aa0a6)}
 html body .detail.is-points-short img{filter:grayscale(1) brightness(.85)}
 html body .detail .stp-cost{margin-left:20px;align-self:flex-start}
+
+/* Text on the storefront is not selectable; form fields stay editable. */
+html body, html body * { -webkit-user-select: none !important; user-select: none !important; -webkit-touch-callout: none; }
+html body input, html body textarea, html body [contenteditable="true"] { -webkit-user-select: text !important; user-select: text !important; }
