@@ -1299,6 +1299,13 @@ async function checkout() {
     console.error('Checkout failed:', error);
     const promoFail = /promo_(invalid|already_used|not_applicable|rate_limited)/i.exec(String(error?.message || ''));
     if (promoFail) { S.promo = null; S.promoMsg = null; renderCart(); toast(tr('promo_' + promoFail[1].toLowerCase())); return; }
+    const pointsFail = /POINTS_(POOL_EMPTY|DAILY_LIMIT)/.exec(String(error?.message || ''));
+    if (pointsFail) {
+      toast(pointsFail[1] === 'DAILY_LIMIT'
+        ? L3('На сегодня лимит баллов для вас исчерпан. Попробуйте завтра или оформите заказ без товара с баллами.', 'Your points limit for today is used up. Try tomorrow or order without points items.', 'Bu gün üçün bal limitiniz bitib. Sabah yoxlayın və ya ballı məhsulsuz sifariş verin.')
+        : L3('В общем запасе баллов не хватает. Уберите товар с ценой в баллах или попробуйте позже.', 'The shared points pool is too low. Remove the points item or try later.', 'Ümumi bal havuzu azdır. Ballı məhsulu çıxarın və ya sonra yoxlayın.'));
+      return;
+    }
     toast(L3('Не удалось оформить заказ: ', 'Could not place the order: ', 'Sifariş vermək olmadı: ') + (error.message || L3('ошибка сервера', 'server error', 'server xətası')));
   } finally {
     S.checkoutBusy = false;

@@ -180,6 +180,7 @@
         <span class="tag">${esc((({Burgers:{ru:'Бургеры',en:'Burgers',az:'Burgerlər'},Combos:{ru:'Комбо',en:'Combos',az:'Kombo'},Sides:{ru:'Закуски',en:'Sides',az:'Qəlyanaltılar'},Drinks:{ru:'Напитки',en:'Drinks',az:'İçkilər'},Desserts:{ru:'Десерты',en:'Desserts',az:'Desertlər'}})[p.category] || {})[S.lang] || p.category || '')}</span>
         <h3>${esc(p.name || 'Товар')}</h3>
         <p>${esc(p.description || '')}</p>
+        ${p.points_cost ? `<span class="stackd-points-price"><b>${Number(p.points_cost).toLocaleString('ru-RU')}</b> ${S.lang === 'en' ? 'pts from the shared pool' : S.lang === 'az' ? 'bal ümumi havuzdan' : 'балл. из общего запаса'}</span>` : ''}
         ${stock !== null ? `<span class="stock-info ${stock < 5 ? 'stock-low' : ''}">${stock > 0 ? `${stock} ${S.lang === 'en' ? 'left' : S.lang === 'az' ? 'ədəd qalıb' : 'шт. осталось'}` : esc(t('outStock'))}</span>` : ''}
         <div class="card-foot">
           ${hasSale ? `<span class="stackd-price-stack"><del>${fmt(saleOriginal)}</del><strong>${fmt(p.price)}</strong></span>` : `<strong>${fmt(p.price)}</strong>`}
@@ -196,7 +197,7 @@
     S.catalogError = null;
     const [slideResult, productResult] = await Promise.all([
       _supabase.from('slides').select('image_url,title,description'),
-      _supabase.from('products').select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang')
+      _supabase.from('products').select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang,points_cost')
     ]);
     if (slideResult.error) { console.error('Slides load failed:', slideResult.error); initSlider([]); }
     else initSlider(slideResult.data || []);
@@ -220,6 +221,8 @@
     if (active) active.checked = product?.active !== false;
     const featured = $('#stackdFeatured');
     if (featured) featured.checked = product?.featured === true;
+    const points = $('#stackdPointsCost');
+    if (points) points.value = product?.points_cost == null ? '' : String(product.points_cost);
     const source = $('#stackdSourceLang');
     if (source) source.value = product?.source_lang || lang();
   };
@@ -233,6 +236,9 @@
     S.draft.available = S.draft.stock === null ? true : S.draft.stock > 0;
     S.draft.active = $('#stackdActive')?.checked !== false;
     S.draft.featured = $('#stackdFeatured')?.checked === true;
+    const pointsRaw = $('#stackdPointsCost')?.value.trim() ?? '';
+    if (pointsRaw !== '' && (!/^\d+$/.test(pointsRaw) || Number(pointsRaw) < 1 || Number(pointsRaw) > 100000)) throw new Error(S.lang === 'en' ? 'Points price must be a whole number from 1 to 100000.' : S.lang === 'az' ? 'Bal qiyməti 1-dən 100000-ə qədər tam ədəd olmalıdır.' : 'Цена в баллах — целое число от 1 до 100000.');
+    S.draft.points_cost = pointsRaw === '' ? null : Number(pointsRaw);
     S.draft.source_lang = $('#stackdSourceLang')?.value || lang();
   };
 
@@ -273,6 +279,7 @@
     block.innerHTML = `
       <div class="stackd-field"><label for="stackdStock">${S.lang === 'en' ? 'Stock quantity' : S.lang === 'az' ? 'Stok miqdarı' : 'Количество в наличии'}</label><input id="stackdStock" type="number" min="0" step="1" inputmode="numeric" placeholder="${esc(t('unlimited'))}"><small>${esc(t('unlimitedNote'))}</small></div>
       <div class="stackd-checks"><label><input id="stackdActive" type="checkbox" checked> ${S.lang === 'en' ? 'Show product in catalog' : S.lang === 'az' ? 'Məhsulu kataloqda göstər' : 'Показывать товар в каталоге'}</label><label><input id="stackdFeatured" type="checkbox"> ${S.lang === 'en' ? 'Featured product' : S.lang === 'az' ? 'Seçilmiş məhsul' : 'Отметить как популярный'}</label></div>
+      <div class="stackd-field"><label for="stackdPointsCost">${S.lang === 'en' ? 'Points price' : S.lang === 'az' ? 'Bal qiyməti' : 'Цена в баллах'}</label><input id="stackdPointsCost" type="number" min="1" max="100000" step="1" inputmode="numeric" placeholder="${S.lang === 'en' ? 'not paid in points' : S.lang === 'az' ? 'ballarla ödənilmir' : 'не списывается'}"><small>${S.lang === 'en' ? 'Money is still charged in AZN. Points are taken from the shared pool.' : S.lang === 'az' ? 'Ödəniş yenə AZN ilə olur. Ballar ümumi havuzdan götürülür.' : 'Деньги всё равно списываются в AZN. Баллы берутся из общего запаса.'}</small></div>
       <div class="stackd-field"><label for="stackdSourceLang">${esc(t('source'))}</label><select id="stackdSourceLang"><option value="ru">Русский</option><option value="en">English</option><option value="az">Azərbaycan</option></select><small>${esc(t('sourceHelp'))}</small></div>`;
     if (imageLabel) imageLabel.before(block); else form.append(block);
     const adminToolbar = form.parentElement?.querySelector('.row');
@@ -313,12 +320,12 @@
       const payload = {
         name: d.name, description: d.description, category: d.category, price: storedProductPrice,
         image_url: imageUrl, stock: d.stock, available: d.available, active: d.active,
-        featured: d.featured, source_lang: d.source_lang || 'ru', translations: d.translations || {}
+        featured: d.featured, source_lang: d.source_lang || 'ru', translations: d.translations || {}, points_cost: d.points_cost ?? null
       };
       const exists = S.products.some(p => String(p.id) === String(d.id));
       const result = exists
-        ? await _supabase.from('products').update(payload).eq('id', d.id).select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang').maybeSingle()
-        : await _supabase.from('products').insert(payload).select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang').single();
+        ? await _supabase.from('products').update(payload).eq('id', d.id).select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang,points_cost').maybeSingle()
+        : await _supabase.from('products').insert(payload).select('id,name,description,category,price,image_url,stock,available,active,featured,translations,source_lang,points_cost').single();
       if (result.error) throw result.error;
       if (!result.data) throw new Error('База данных не вернула сохранённый товар.');
       const savedId = String(result.data.id);

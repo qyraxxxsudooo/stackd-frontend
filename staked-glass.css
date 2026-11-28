@@ -820,3 +820,22 @@ html body #drawer>#lines{flex:0 1 auto!important;min-height:112px;overflow-y:aut
 html body #drawer>#lines:empty{min-height:0}
 html body #drawer>footer{border-top:1px solid color-mix(in srgb,var(--text) 8%,transparent)!important;padding-top:14px!important}
 @media (max-height:640px){html body #drawer>.stackd-purchase-guide{display:none!important}}
+
+/* Shared points pool: header counter, admin panel, product price in points */
+html body .stackd-points{position:relative;display:inline-flex;align-items:center;flex:none}
+html body .stackd-points[hidden],html body .stackd-points-btn[hidden],html body .stackd-points-panel[hidden],html body #stackdPointsMe[hidden]{display:none!important}
+html body .stackd-points-btn{display:inline-flex;align-items:baseline;gap:8px;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid color-mix(in srgb,var(--text) 14%,transparent);background:color-mix(in srgb,var(--text) 6%,transparent);color:inherit;font:inherit;white-space:nowrap;cursor:default}
+html body .stackd-points-btn:not(:disabled){cursor:pointer}
+html body .stackd-points-label{font-size:12px;opacity:.7}
+html body .stackd-points-btn>strong{font-size:15px;font-variant-numeric:tabular-nums}
+html body .stackd-points-btn>small{font-size:12px;opacity:.6}
+html body .stackd-points.is-empty .stackd-points-btn>strong{opacity:.45}
+html body .stackd-points-panel{position:absolute;top:calc(100% + 8px);right:0;z-index:70;width:min(320px,88vw);padding:16px;border-radius:18px;display:grid;gap:12px;text-align:left}
+html body .stackd-points-panel h4{margin:0;font-size:15px}
+html body .stackd-points-panel label{display:grid;gap:6px;font-size:13px}
+html body .stackd-points-panel input{min-height:48px;border-radius:14px;padding:0 14px;border:1px solid color-mix(in srgb,var(--text) 16%,transparent);background:color-mix(in srgb,var(--text) 5%,transparent);color:inherit;font:inherit}
+html body .stackd-points-actions{display:flex;justify-content:flex-end;gap:8px}
+html body .stackd-points-hint,html body .stackd-points-msg{margin:0;font-size:12px;opacity:.7}
+html body .stackd-points-price{display:inline-flex;gap:6px;align-items:center;font-size:12px;opacity:.85;margin:6px 0}
+html body .stackd-points-price b{font-variant-numeric:tabular-nums}
+@media (max-width:520px){html body .stackd-points{margin:2px 0 0}html body .stackd-points-btn{padding:0 14px}}
