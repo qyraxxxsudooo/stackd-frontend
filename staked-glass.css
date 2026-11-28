@@ -856,5 +856,9 @@ html body .card .stp-inline input{width:88px;padding:7px 9px;border-radius:9px;b
 html body .card .stp-inline button{margin-left:auto}
 html body .card .stp-inline-msg{flex-basis:100%;font-size:12px;color:var(--muted,#9aa0a6)}
 
-/* The category scroller clips its overflow; a little room around the capsule keeps its glass shadow round instead of square. */
+/* Phones scroll the category row sideways, so it clips; give the glass shadow room there. */
 html body .chips-wrapper{padding-block:28px!important;margin-block:-28px!important}
+/* On desktop all categories fit, so nothing needs clipping and the shadow stays whole. */
+@media (min-width:721px){
+  html body .chips-wrapper{overflow:visible!important;padding-block:0!important;margin-block:0!important}
+}
