@@ -481,3 +481,34 @@
   new MutationObserver(() => { if (menu.classList.contains('active')) requestAnimationFrame(sync); }).observe(menu, { attributes: true, attributeFilter: ['class'] });
   menu.addEventListener('click', () => requestAnimationFrame(() => moveTo(selected(), true)));
 })();
+
+/* Category chips: the highlight follows the pointer and glides between words; a re-render keeps its last position so it slides instead of jumping. */
+(function chipsGlide() {
+  const chips = document.getElementById('chips');
+  if (!chips) return;
+  let last = { w: 0, x: 0 };
+  const slider = () => chips.querySelector('#chipsSlider');
+  const place = (button) => {
+    const s = slider();
+    if (!s || !button) return;
+    last = { w: button.offsetWidth, x: button.offsetLeft };
+    s.style.width = last.w + 'px';
+    s.style.setProperty('--sx', last.x + 'px');
+  };
+  const active = () => chips.querySelector('button[aria-pressed="true"]');
+  chips.addEventListener('pointerover', (e) => { const b = e.target.closest('button[data-cat]'); if (b) place(b); });
+  chips.addEventListener('pointerleave', () => place(active()));
+  chips.addEventListener('focusin', (e) => { const b = e.target.closest('button[data-cat]'); if (b) place(b); });
+  new MutationObserver(() => {
+    const s = slider();
+    if (!s || !last.w) return;
+    s.style.transition = 'none';
+    s.style.width = last.w + 'px';
+    s.style.setProperty('--sx', last.x + 'px');
+    void s.offsetWidth;
+    s.style.transition = '';
+    requestAnimationFrame(() => place(active()));
+  }).observe(chips, { childList: true });
+  window.addEventListener('resize', () => place(active()));
+  requestAnimationFrame(() => place(active()));
+})();

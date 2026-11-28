@@ -971,3 +971,6 @@ html body .lang-dropdown .st-lang-slider{position:absolute;left:0;top:0;border-r
 html body .lang-dropdown button{position:relative;z-index:1;background:transparent!important}
 html body .lang-dropdown button:hover{background:transparent!important}
 html body .lang-dropdown button[aria-pressed=true]{background:transparent!important;color:var(--accent)!important}
+
+/* Chips highlight is positioned through --sx, because an older rule pins transform to none. */
+html body #chips .chips-slider{left:0!important;transform:translateX(var(--sx,0px))!important;transition:transform .7s cubic-bezier(.22,1,.36,1),width .7s cubic-bezier(.22,1,.36,1)!important}
