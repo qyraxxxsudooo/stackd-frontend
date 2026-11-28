@@ -509,6 +509,13 @@
     s.style.transition = '';
     requestAnimationFrame(() => place(active()));
   }).observe(chips, { childList: true });
-  window.addEventListener('resize', () => place(active()));
+  // Language switches rewrite the labels in place and change their widths, so re-measure on text and size changes.
+  let settle = 0;
+  const replace = () => { cancelAnimationFrame(settle); settle = requestAnimationFrame(() => place(active())); };
+  new MutationObserver(replace).observe(chips, { subtree: true, characterData: true, childList: true });
+  if (window.ResizeObserver) new ResizeObserver(replace).observe(chips);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(replace);
+  document.addEventListener('click', (e) => { if (e.target.closest('#langDropdown, #langChoice')) { replace(); setTimeout(replace, 150); setTimeout(replace, 450); } });
+  window.addEventListener('resize', replace);
   requestAnimationFrame(() => place(active()));
 })();
