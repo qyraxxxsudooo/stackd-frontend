@@ -974,3 +974,35 @@ html body .lang-dropdown button[aria-pressed=true]{background:transparent!import
 
 /* Chips highlight is positioned through --sx, because an older rule pins transform to none. */
 html body #chips .chips-slider{left:0!important;transform:translateX(var(--sx,0px))!important;transition:transform .7s cubic-bezier(.22,1,.36,1),width .7s cubic-bezier(.22,1,.36,1)!important}
+
+/* Phones: the points block is a compact card, so the menu starts on the first screen. */
+@media (max-width:720px){
+  html body .stp-hero{margin:10px 12px 4px;padding:22px 14px 18px;border-radius:22px}
+  html body .stp-eyebrow{font-size:11px;letter-spacing:.16em}
+  html body .stp-figure{flex-direction:row;align-items:baseline;justify-content:center;gap:10px;margin:8px 0 2px;flex-wrap:nowrap}
+  html body .stp-value{font-size:clamp(64px,22vw,92px)}
+  html body .stp-unit{font-size:18px;opacity:.75}
+  html body .stp-lead{max-width:none;margin:8px 4px 0;font-size:13.5px;line-height:1.45;opacity:.8}
+  html body .stp-steps{grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0 0}
+  html body .stp-steps li{flex-direction:column;align-items:center;text-align:center;gap:8px;padding:12px 6px;border-radius:14px;font-size:11.5px;line-height:1.3}
+  html body .stp-num{width:24px;height:24px;font-size:12px}
+  html body .stp-limit{margin:14px 6px 0;font-size:12.5px;line-height:1.4}
+  html body .stp-admin{margin-top:14px}
+}
+@media (max-width:360px){html body .stp-steps li{font-size:10.5px;padding:10px 4px}}
+
+/* Phones: a short-of-points card keeps its round button (greyed) instead of a wide label that spills out of the card. */
+@media (max-width:620px){
+  html body .card.is-points-short .card-foot .btn{width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;border-radius:50%!important;font-size:0!important;line-height:0!important;background:color-mix(in srgb,var(--text) 14%,transparent)!important;color:var(--muted)!important;box-shadow:none!important;flex:none}
+  html body .card.is-points-short .card-foot .btn::before{content:"+";font-size:24px;line-height:1;font-weight:500}
+}
+
+/* Settings groups: no outline. */
+html body #settingsPanel .settings-sec,html body .settings-panel .settings-body .settings-sec{border:0!important;outline:0!important;background:color-mix(in srgb,var(--text) 5%,transparent)!important}
+@media (max-width:620px){
+  html body .card.is-points-short .card-foot .btn{position:relative!important;overflow:hidden!important;white-space:nowrap!important;text-indent:-999px!important}
+  html body .card.is-points-short .card-foot .btn::before{position:absolute;inset:0;display:grid;place-items:center;text-indent:0;color:var(--muted)}
+}
+/* A shared grouped-surface rule uses a two-id selector, so the settings groups need the same weight to lose their outline. */
+html body #settingsPanel#settingsPanel .settings-sec{border:0!important}
+html body #chips button:not([aria-pressed=true]){color:color-mix(in srgb,var(--text) 74%,transparent)!important}
